@@ -2,6 +2,62 @@
 
 > 这里会有详细的发版记录,版本号严格遵循 Semver 规范
 
+## 3.10.4
+<span class="time">2026-11-25</span>
+### 🆕 Feature
+- 新增 `InputNumber` 组件，API 与 `Input.Number` 一致，区别是 `allowNull` 默认为 `true`：清空内容后值为 `null`，失焦时不会回填 `0` 或 `min`，与 antd `InputNumber` 的清空行为保持一致；设置 `allowNull={false}` 可恢复 `Input.Number` 的行为
+- 新增 `DarkTokens` 导出，内置一套暗黑主题 token，传入 `setToken` 即可一键将全局或局部区域切换为暗黑主题 ([#1813](https://github.com/sheinsight/shineout-next/pull/1813))
+- `Popover` 新增 `positionPriority` 属性，`position` 为 `auto` 时可指定弹出方向的优先级，支持通过 `setConfig` 全局配置 ([#1819](https://github.com/sheinsight/shineout-next/pull/1819))
+- `Tooltip` 新增 `positionPriority` 属性，`position` 为 `auto` 时可指定弹出方向的优先级，支持通过 `setConfig` 全局配置 ([#1819](https://github.com/sheinsight/shineout-next/pull/1819))
+### 🐞 BugFix
+- 修复 `scopeNormalizeStyle` 对部分按钮类全局样式未正确添加作用域前缀的问题，以及重复调用时前缀被叠加的问题；同一页面存在多份相同版本的 shineout（如嵌入插件与业务项目）时，调用不再影响其他实例的全局样式 ([#1812](https://github.com/sheinsight/shineout-next/pull/1812))
+- 修复全局基础样式中行高对应的 CSS 变量名拼写错误，现在读取 `--common-line-height`（与 1.x、2.x 保持一致），原先错误的 `--common-line-heigh` 不再生效。如果项目中设置过 `--common-line-height`，升级后行高会随之变化 ([#1812](https://github.com/sheinsight/shineout-next/pull/1812))
+- 修复 3.9.13 起 `Select`、`Cascader`、`DatePicker`、`TreeSelect`、`Dropdown`、`Breadcrumb` 的弹出面板背景色改用全局 token `Background-popup`（默认写死为 `#FFFFFF`），导致仅通过覆盖 `Neutral-fill-*` 实现暗黑主题的项目弹层仍显示白底的问题（Regression since v3.9.13）。现在 `Background-popup` 未设置时会回退到 `Neutral-fill-1`，旧的暗黑主题无需修改即可恢复；需要单独定制弹层背景时，仍可设置 `Background-popup`
+- 修复 `Popover` 使用 `getPopupContainer` 渲染到自定义容器时，`position="auto"` 弹出方向不准确、内容被压缩换行的问题 ([#1818](https://github.com/sheinsight/shineout-next/pull/1818))
+### 💅 Style
+- `Button`、`Input`、`Select`、`Cascader`、`TreeSelect`、`DatePicker`、`Textarea` 的 `small`、`large` 尺寸支持单独配置圆角，未单独配置时沿用默认圆角 ([#1816](https://github.com/sheinsight/shineout-next/pull/1816))
+- `Tabs` 的 `line`、`fill` 形态支持单独配置页签内部的圆角，未单独配置时沿用页签圆角 ([#1816](https://github.com/sheinsight/shineout-next/pull/1816))
+
+## 3.10.3
+<span class="time">2026-10-28</span>
+### 🆕 Feature
+- 新增全局配置 `keepStyleSheet`，开启后组件样式在全部实例卸载后仍保留在页面中，并在开启时预先加载 `Message` 的样式，避免 `Message`、`Modal.confirm` 等频繁弹出的组件反复插入和移除样式，降低点击交互的 INP 耗时 ([#1808](https://github.com/sheinsight/shineout-next/pull/1808))
+- `Form` 新增 `deepClone` 属性，设置为 `false` 时不再对外部传入的 value 进行深拷贝，并且 `Form.Flow` 仅在其关心的值变化时才重新渲染，显著提升大数据量表单的性能 ([#1801](https://github.com/sheinsight/shineout-next/pull/1801))
+- `Table` 新增 `rowMemo` 属性，支持行级 memo，减少大数据量下的重复渲染 ([#1802](https://github.com/sheinsight/shineout-next/pull/1802))
+### 🚀 Performance
+- 优化 `Cascader` 多选开启 `compressed` 且未设置 `compressedBound` 时，一次选中大量选项（如勾选包含数千个子节点的父节点）导致页面卡顿的问题 ([#1805](https://github.com/sheinsight/shineout-next/pull/1805))
+- 优化 `Select` 多选开启 `compressed` 且未设置 `compressedBound` 时，一次选中大量选项（如勾选包含数千个子节点的父节点）导致页面卡顿的问题 ([#1805](https://github.com/sheinsight/shineout-next/pull/1805))
+- 进一步优化 `Table` 开启 `rowMemo` 及树形数据场景下的渲染性能，减少整表行的重复渲染 ([#1804](https://github.com/sheinsight/shineout-next/pull/1804))
+- 优化 `Table` 挂载及整页切换数据时的渲染性能，ltr 方向下表体单元格不再输出 `dir` 属性 ([#1803](https://github.com/sheinsight/shineout-next/pull/1803))
+- 优化 `Table` 非虚拟列表的行渲染性能 ([#1802](https://github.com/sheinsight/shineout-next/pull/1802))
+- 优化 `TreeSelect` 多选开启 `compressed` 且未设置 `compressedBound` 时，一次选中大量选项（如勾选包含数千个子节点的父节点）导致页面卡顿的问题 ([#1805](https://github.com/sheinsight/shineout-next/pull/1805))
+### 🐞 BugFix
+- 修复 `Table` 初始化时父容器不可见（如 `display: none`），显示后虚拟列表表头高度计算错误导致滚动异常的问题 ([#1800](https://github.com/sheinsight/shineout-next/pull/1800))
+
+## 3.10.2
+<span class="time">2026-09-24</span>
+### 🆕 Feature
+- 兼容 React 19，修复 `Message`、`Modal`、`Image` 等命令式调用组件在 React 19 环境下不可用的问题 ([#1790](https://github.com/sheinsight/shineout-next/pull/1790))
+### 🚀 Performance
+- 优化 `Table` 在 `columns` 经 `filter` 等操作产生新引用时的渲染性能，避免触发多余重渲染 ([#1797](https://github.com/sheinsight/shineout-next/pull/1797))
+- 优化 `Table` 横向滚动时固定列阴影检测的性能，减少不必要的重渲染 ([#1794](https://github.com/sheinsight/shineout-next/pull/1794))
+- 优化 `Table` 开启 `sticky` 时表头区域的 wheel 事件监听为 passive 模式，降低横向滚动后点击单元格的 INP ([#1793](https://github.com/sheinsight/shineout-next/pull/1793))
+- 优化 `Table` 仅开启 `sticky` 时的渲染性能，避免走虚拟滚动的重渲染路径，降低 Tabs 切换等场景下的 INP ([#1792](https://github.com/sheinsight/shineout-next/pull/1792))
+### 🐞 BugFix
+- 弹出层类组件（`Popover`、`Select`、`Cascader`、`Dropdown` 等）的 `getPopupContainer` 新增容错处理，当返回值不是合法的 DOM 元素时，自动回退到默认挂载位置，不再抛出错误 ([#1798](https://github.com/sheinsight/shineout-next/pull/1798))
+- 修复多选组件 `value` 传入非预期类型时 `concat` 报错的问题 ([#1789](https://github.com/sheinsight/shineout-next/pull/1789))
+
+## 3.10.1
+<span class="time">2026-09-10</span>
+### 🆕 Feature
+- 新增全局配置 `popupEsc`，支持控制弹出层组件（`Cascader`、`Select`、`TreeSelect`、`Dropdown`、`DatePicker`、`Popover` 等）是否响应 ESC 键关闭，仅在 trigger 为 'click' 时生效 ([#1787](https://github.com/sheinsight/shineout-next/pull/1787))
+- `Dropdown` 新增 `boundary` 属性，支持弹出层边界约束，超出边界时自动调整方向并内滚 ([#1784](https://github.com/sheinsight/shineout-next/pull/1784))
+- `Tabs` 新增 `size` 属性，支持 `small`、`default`、`large` 三种尺寸，适用于所有形态（line / card / fill / dash） ([#1786](https://github.com/sheinsight/shineout-next/pull/1786))
+### 🐞 BugFix
+- 修复 `Table` 开启 `bordered` 后，在特定浏览器窗口宽度下出现不必要的横向滚动条的问题 ([#1785](https://github.com/sheinsight/shineout-next/pull/1785))
+### 💅 Style
+- `Radio` 按钮模式各尺寸（小、默认、大）新增独立的字体大小控制，不再依赖 `Button` 组件的字体大小 ([#1782](https://github.com/sheinsight/shineout-next/pull/1782)) ([#1783](https://github.com/sheinsight/shineout-next/pull/1783))
+
 ## 3.10.0
 <span class="time">2026-08-28</span>
 ### 🆕 Feature
@@ -96,7 +152,7 @@
 ### 💅 Style
 - 优化 `Button.Group` 按钮之间分割线的样式，适配设计 token 配置 ([#1697](https://github.com/sheinsight/shineout-next/pull/1697))
 - 新增全局弹出层背景色 token，统一 `Select`、`Cascader`、`DatePicker`、`Dropdown`、`TreeSelect`、`Breadcrumb` 等组件的弹出面板背景色配置 ([#1698](https://github.com/sheinsight/shineout-next/pull/1698))
-- ⚠️ 注意：上述弹出面板背景色不再读取 `selectPanelBackgroundColor`、`cascaderPanelBackgroundColor`、`datePickerPanelBackgroundColor`、`treeSelectPanelBackgroundColor`、`dropdownListBackgroundColor`，统一读取全局 token `Background-popup`（`--soui-background-popup`），且默认值固定为 `#FFFFFF`。通过覆盖 `Neutral-fill-*` 或上述组件 token 实现暗黑主题的项目，升级后弹层会显示白底，需要在暗黑主题中补充设置 `Background-popup`；升级到 3.10.4 及以上版本后，未设置 `Background-popup` 时会回退到 `Neutral-fill-1`，仅覆盖 `Neutral-fill-*` 的暗黑主题无需修改
+- ⚠️ 注意：上述弹出面板背景色不再读取 `selectPanelBackgroundColor`、`cascaderPanelBackgroundColor`、`datePickerPanelBackgroundColor`、`treeSelectPanelBackgroundColor`、`dropdownListBackgroundColor`，统一读取全局 token `Background-popup`（`--soui-background-popup`），且默认值固定为 `#FFFFFF`。通过覆盖 `Neutral-fill-*` 或上述组件 token 实现暗黑主题的项目，升级后弹层会显示白底，需要在暗黑主题中补充设置 `Background-popup`（该 token 在 3.9.13 beta 阶段曾命名为 `Color-bg-popup`，正式版已改名）；3.10.4-beta.1 起未设置时会回退到 `Neutral-fill-1`
 - 修复多个组件（Alert、Cascader、Checkbox、DatePicker、Input、Menu、Radio、Textarea、Tree）图标大小未跟随字号联动的问题 ([#1682](https://github.com/sheinsight/shineout-next/pull/1682))
 - 优化多个组件（Tag、Tabs、Input、Modal、Progress）的 Design Token，支持主题编辑器配置更多样式细节 ([#1676](https://github.com/sheinsight/shineout-next/pull/1676))
 - 修复 `Dropdown` 分列模式列表和分割线的内边距 token 引用错误的问题 ([#1685](https://github.com/sheinsight/shineout-next/pull/1685))
