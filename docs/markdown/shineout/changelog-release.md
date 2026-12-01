@@ -107,7 +107,7 @@
 - `Collapse.Item` 新增 `simple` 属性，开启后移除内容区域的上下内边距和背景色 ([#1724](https://github.com/sheinsight/shineout-next/pull/1724))
 ### 🐞 BugFix
 - 修复 `Cascader` 多选模式（`mode=3`）下，先勾选父节点再通过 `loader` 异步加载子节点时，新加载出的子节点未自动呈现勾选状态的问题 ([#1731](https://github.com/sheinsight/shineout-next/pull/1731))
-- 修复 `Collapse` 设置 `expandIconPosition` 为 `left` 或 `right` 时，内容区域左右内边距未随图标位置正确调整的问题 ([#1723](https://github.com/sheinsight/shineout-next/pull/1723))
+- 修复 `Collapse` 设置 `expandIconPosition` 为 `left` 或 `right` 时，内容区域左右内边距未随图标位置正确调整的问题。注意：升级后图标所在一侧的内容区域内边距会自动增加（容器内边距 + 图标宽度 + 图标间距），如果之前通过负 `margin` 等方式覆盖过内容区域位置来抵消该偏差，升级后会被重复抵消导致样式错位，请移除或调整相应的覆盖样式 ([#1723](https://github.com/sheinsight/shineout-next/pull/1723))
 - 修复所有含弹出层的组件（`Select`、`TreeSelect`、`Cascader`、`DatePicker`、`Dropdown` 等）在页面根容器使用 `position: fixed` 布局时，弹出层不可见的问题 ([#1727](https://github.com/sheinsight/shineout-next/pull/1727))
 - 修复 `setToken` 使用增量更新模式（`update: true`）配合自定义选择器时，样式变量无法生效的问题 ([#1726](https://github.com/sheinsight/shineout-next/pull/1726))
 - 修复 `Form` 在虚拟列表或大表格场景下，未挂载的表单项即使在 `Form.rules` 中声明了校验规则，提交时也会跳过校验的问题 ([#1733](https://github.com/sheinsight/shineout-next/pull/1733))
