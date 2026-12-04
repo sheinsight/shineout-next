@@ -1057,6 +1057,7 @@ It is usually used to display the options that users can choose. When there are 
 | hideArrow | boolean | - | hide arrow |
 | zIndex | number | - | The z-index value of the panel, the default value is 1051 |
 | popupClassName | string | - | CSS class name for the dropdown popover |
+| boundary | boolean \| (() => HTMLElement \| null) | - | Set the boundary element for the dropdown popup. When the popup exceeds the boundary, it will automatically adjust its direction and display a scrollbar. When set to true, the nearest scrollable ancestor is automatically detected as the boundary. A function can be passed to specify a custom boundary element. |
 
 ### DropdownData Props
 
@@ -3786,6 +3787,7 @@ Usually used for mouse hover display of the operation, as well as general second
 | style | CSSProperties | - | Custom style |
 | position | \| \"left-top\"  \| \"left-bottom\"  \| \"right-top\"  \| \"right-bottom\"  \| \"top-right\"  \| \"top-left\"  \| \"bottom-right\"  \| \"bottom-left\"  \| \"left\"  \| \"right\"  \| \"top\"  \| \"bottom\" \| \"auto\" | - | The position of pop-up layer. Default auto |
 | priorityDirection | \"auto\" \| \"vertical\" \| \"horizontal\" | \"vertical\" | Popup location priority, default is top and bottom priority, only valid when position is not set, Options: [\"vertical\", \"horizontal\", \"auto\"] |
+| positionPriority | (\"left\" \| \"right\" \| \"top\" \| \"bottom\")[] | - | Direction priority when position is auto, e.g. [\"top\", \"right\", \"bottom\", \"left\"]. The first direction with enough space is used; if none fits, the one with the most space is used. Takes precedence over `priorityDirection`, can also be set globally via setConfig |
 | mouseEnterDelay | number | 0 | The show delay of mouseenter(ms) |
 | mouseLeaveDelay | number | 0 | The hidden delay of mouseleave (ms) |
 | trigger | \"click\" \| \"hover\" | \"hover\" | Trigger mode |
@@ -4271,10 +4273,11 @@ Display row and column data for data collection display, analysis and processing
 | sticky | boolean \| { top?: number; css?: boolean; target?: Element \| null; } | - | Sticky table header. When true, sticks to top with 0 offset. Can also pass object with top offset and CSS mode options |
 | showTopScrollbar | boolean | false | Show horizontal scrollbar at table top |
 | showBottomScrollbar | boolean \| BottomScrollbarOption | false | Show sticky horizontal scrollbar at table bottom. Can pass boolean or object with bottom offset and zIndex |
-| tableRef | ((table: TableRef) => void) | - | Get table instance reference. Provides methods: scrollToIndex, getRenderIndexByData, scrollColumnIntoView, scrollColumnByLeft, sortByColumn. Use with caution, only supported in virtual mode |
+| tableRef | ((table: TableRef) => void) | - | Get table instance reference. Provides methods: scrollToIndex, getRenderIndexByData, scrollColumnIntoView, scrollColumnByLeft, sortByColumn, getScrollContainer. Use with caution, only supported in virtual mode |
 | onRowSelect | ((rows: Value) => void) | - | Row selection callback. Parameter rows contains selected data. Use format and prediction for data formatting |
 | cellSortable | boolean | - | Click the cell to trigger sorting |
 | strictRowHeight | number | null | Enforce strict row height. When set, all rows will have the same height as specified. Improves performance in virtual mode when row heights are consistent |
+| rowMemo | boolean | false | Enable row-level memo. A row only re-renders when its own data item, the column definitions (shallow compared per column, including the render function reference), selection/expand/hover state, etc. change. Data must be updated immutably; if a column render reads external state (e.g. this.state, ref, store.getState()) without changing its render function reference, the cell will not update — make such state part of the render function\"s dependencies (e.g. useCallback/useMemo deps) or leave this option off |
 | virtualScrollContainer | (() => HTMLElement \| null) | - | External scroll container for virtual scrolling. When set, the table won\"t have internal scroll but will be driven by the external container\"s scroll event. Pass a function that returns the scroll container element (e.g., () => document.body) |
 | defaultTreeExpandKeys | (string \| number)[] | - | Default expanded row keys |
 | onTreeExpand | ((openKeys: (string \| number)[], data: Item, expand: boolean, index: number) => void) | - | When treeExpandKeys is set, the callback is triggered when the row is expanded. Keys is expanded row key |
@@ -4601,6 +4604,7 @@ This component is used to separate sets of data related to each other but belong
 |----------|------|---------|-------------|
 | className | string | - | Custom class name |
 | style | CSSProperties | - | Custom style |
+| size | \"small\" \| \"large\" \| \"default\" | \"default\" | Size of the tabs |
 | classNames | Partial<Record<\"root\" \| \"header\" \| \"tab\" \| \"panel\" \| \"extra\" \| \"ink\" \| \"prev\" \| \"next\" \| \"collapsible\" \| \"inner\", string>> | - | Semantic DOM classNames for internal nodes. |
 | styles | Partial<Record<\"root\" \| \"header\" \| \"tab\" \| \"panel\" \| \"extra\" \| \"ink\" \| \"prev\" \| \"next\" \| \"collapsible\" \| \"inner\", CSSProperties>> | - | Semantic DOM styles for internal nodes. |
 | lazy | boolean | true | Whether to enable lazy loading |
@@ -4934,9 +4938,10 @@ Tooltip is a small pop-up box that appears when a user pauses the pointer over a
 |----------|------|---------|-------------|
 | trigger | \"hover\" \| \"click\" \| \"focus\" | \"hover\" | Pop-up type |
 | position | \| \"left-top\"  \| \"left-bottom\"  \| \"right-top\"  \| \"right-bottom\"  \| \"top-right\"  \| \"top-left\"  \| \"bottom-right\"  \| \"bottom-left\"  \| \"left\"  \| \"right\"  \| \"top\"  \| \"bottom\" \| \"auto\" | \"auto\" | The position of the pop-up layer |
-| priorityDirection | \"auto\" \| \"vertical\" \| \"horizontal\" | \"vertical\" | Popup location priority, default is left and right priority, only valid when position is not set |
+| priorityDirection | \"auto\" \| \"vertical\" \| \"horizontal\" | \"vertical\" | Popup location priority, default is top and bottom priority, only valid when position is not set |
 | className | string | - | Custom class name |
 | style | CSSProperties | - | Custom style |
+| positionPriority | (\"left\" \| \"right\" \| \"top\" \| \"bottom\")[] | - | Direction priority when position is auto, e.g. [\"top\", \"right\", \"bottom\", \"left\"]. The first direction with enough space is used; if none fits, the one with the most space is used. Takes precedence over `priorityDirection`, can also be set globally via setConfig |
 | mouseEnterDelay | number | 0 | Pop-up delay, default is 0 no delay, unit is milliseconds. |
 | mouseLeaveDelay | number | 0 | The hidden delay of mouseleave (ms) |
 | **children** | ReactNode | - | The child element can only be a ReactElement. |
@@ -6057,6 +6062,7 @@ It is used to collect, verify and submit data, and is generally composed of inpu
 | removeUndefined | boolean | true | Whether to automatically remove fields with undefined values when submitting the form. When enabled, it can avoid submitting meaningless empty values and keep data clean. Especially suitable for interfacing with backend APIs to avoid passing unnecessary undefined values |
 | throttle | number | 1000 | Throttle time to prevent users from clicking the submit button frequently. Repeated clicks on submit within this time will be ignored, effectively avoiding duplicate submission issues. Suitable for scenarios with slow network requests or long processing times |
 | scrollParent | (() => HTMLElement \| null) | - | Specify the scroll container element. When the form is not scrolling directly on document.body (such as in a modal or drawer), you need to specify the actual scroll container to ensure correct scrolling to the error position. Returns null to use default scrolling behavior |
+| deepClone | boolean | true | Whether to deep clone the value passed in from outside. When set to false, the form will no longer deep clone the value on initialization and when the controlled value changes, which significantly improves performance for large form data. Note: when disabled, the form shares nested object references with the value passed in, please follow the immutable update principle (e.g. onChange={v => setValue({ ...v, user: { ...v.user, name: \"x\" } })}) and do not directly mutate nested objects. Directly mutating nested fields of the outer value will affect the form data (e.g. getValue) synchronously, but will not trigger rendering, so the fields still display the old value until the top-level reference changes (e.g. setValue({ ...value })) |
 | formRef | ((form: FormRef<V>) => void) \| { current?: FormRef<V>; } | - | Get a reference to the form instance. Supports both function callback and ref object methods. Through formRef, you can call various form methods, such as manually triggering validation (validate, validateFields), submission (submit), reset (reset), getting/setting values (getValue, set), etc. The generic V in FormRef<V> represents the type of form data |
 | setForm | ((form: FormRef<V>) => void) | - | Callback function for setting form reference when using Form.useForm() hooks. Usually doesn\"t need to be set manually, the Form component will handle it automatically. But may be needed in some special scenarios (such as cross-component communication) |
 
@@ -6710,6 +6716,97 @@ const App: React.FC = () => (
 );
 
 export default App;
+```
+
+---
+
+## InputNumber
+
+An input for numbers. The API is the same as Input.Number, except that allowNull defaults to true: clearing the content gives null, and blur does not refill 0 or min.
+
+### InputNumber Props
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| value | V | - | Value |
+| onChange | (value: string) => void | - | Value change callback |
+| defaultValue | string | - | Default value |
+| clearable | boolean \| (() => void) | false | Remove content of the input when clicking the clear icon, clear event function |
+| name | string | - | The key access data in the Form |
+| step | number | 1 | Change the digital span. It can be decimal |
+| min | number | - | Minimum value |
+| max | number | - | Maximum value |
+| onBlur | FocusEventHandler<HTMLInputElement> | - | The callback of blur |
+| onFocus | FocusEventHandler<HTMLInputElement> | - | The callback when Textarea focus |
+| onClick | MouseEventHandler<Element> | - | Click callback |
+| disabled | boolean | false | Disable component |
+| autoSelect | boolean | false | Automatically select all data after mouse click |
+| showClear | boolean | - | Whether to show clear button when has value, higher priority than clearable |
+| size | \"small\" \| \"large\" \| \"default\" | \"default\" | There are three built-in size: small、default、large. |
+| prefix | ReactNode | - | prefix |
+| width | string \| number | - | width |
+| className | string | - | Custom class name |
+| style | CSSProperties | - | Custom style |
+| status | \"error\" | - | The status of the component |
+| clearIcon | ReactNode | - | Custom clear icon |
+| suffix | ReactNode | - | suffix |
+| underline | boolean | false | Show border bottom |
+| border | boolean | true | Whether to display border |
+| onEnterPress | ((value: string, e: KeyboardEvent<HTMLInputElement> & { target: HTMLInputElement; }) => void) | - | The callback function for enter key |
+| semClass | ((key: \"root\" \| \"input\") => string) | - |  |
+| semStyle | ((key: \"root\" \| \"input\") => CSSProperties) | - |  |
+| numType | \"non-negative\" \| \"positive\" | - | Number type supports \"positive\" and \"non-negative\", only works when type = number |
+| coin | boolean | false | Show as thousands separator, valid only when type is \"number\" |
+| integerLimit | number | - | Integer limit, only works when type = number |
+| digits | number | - | Decimal limit, only works when type = number |
+| cancelBlurChange | boolean | - | Cancel blur trigger onChange, used for multi-layer nesting of formatting, only trigger onChange once at the outermost layer |
+| allowNull | boolean | - | Allow value is null |
+| clearToUndefined | boolean | false | If set to true, the form will not automatically delete the data after the component is uninstalled |
+| hideArrow | boolean | false | Whether to hide increase/decrease buttons |
+| tip | ReactNode | - | Prompt information |
+| forwardRef | Ref<HTMLInputElement> | - | get input dom element |
+| innerTitle | ReactNode | - | Inner title |
+| placeTitle | ReactNode | - | Placeholder title, which needs to be used together with innerTitle |
+| htmlName | string | - | The original property of html |
+| info | number \| ((value: string \| undefined) => string) | - | Infomation |
+| delay | number | - | User input triggers the onChange and to check interval, unit: ms |
+| classNames | Partial<Record<\"root\" \| \"input\", string>> | - | Semantic DOM classNames for internal nodes. |
+| styles | Partial<Record<\"root\" \| \"input\", CSSProperties>> | - | Semantic DOM styles for internal nodes. |
+| popover | PopoverProps[\"position\"] | - | The position where the validation info pop up |
+| popoverProps | PopoverProps | - | Vilidate popup properties |
+| beforeChange | ((value: T) => void \| T) | - | The callback before the value is changed, when the return value is not empty, it will be used as the new value of the component |
+| onError | ((error?: Error) => void) | - | Callback function triggered when validation completes. Receives validation error (if any) as parameter. Useful for custom error handling, logging validation results, or triggering side effects based on validation state |
+| reserveAble | boolean | - | Controls whether to preserve field data when component unmounts. Set to true to keep data in form state after component removal. Useful for dynamic forms, conditional fields, or when temporarily hiding/showing fields while preserving their values |
+| rules | RuleItem[] | - | Array of validation rules to validate field value. Each rule can be a function, regular expression, or rule object. Supports built-in rules (required, email, etc.) and custom validation logic. See [Rule](/components/rule) for detailed configuration |
+| bind | string[] | - | Array of field names that should be re-validated when current field\"s value changes. Enables field linkage validation for dependent fields. Commonly used in scenarios like password confirmation, related dropdown selections, or interdependent form calculations |
+| validateTrigger | \"change\" \| \"change-blur\" | - | Controls when to trigger field validation. If not set, inherits from Form\"s validateTrigger. \"change\" triggers validation on value change only, \"change-blur\" triggers validation on both value change and blur. Overrides Form\"s global validateTrigger setting for this specific field |
+
+### Examples
+
+#### Basic
+
+```tsx
+/**
+ * cn - 基本用法
+ *    -- 清空后失焦保持为空，值为 `null`，不会回填 `0` 或 `min`
+ *    -- 设置 `allowNull={false}` 可恢复 `Input.Number` 的行为
+ * en - Basic
+ *    -- Clearing the input keeps it empty on blur and the value is `null`, `0` or `min` is not refilled
+ *    -- Set `allowNull={false}` to restore the behavior of `Input.Number`
+ */
+import React, { useState } from 'react';
+import { InputNumber } from 'shineout';
+
+export default () => {
+  const [value, setValue] = useState<string | number | null | undefined>(8);
+
+  return (
+    <div style={{ width: 300 }}>
+      <InputNumber min={5} max={10} value={value} onChange={setValue} clearable />
+      <div style={{ marginTop: 12 }}>value: {JSON.stringify(value)}</div>
+    </div>
+  );
+};
 ```
 
 ---
