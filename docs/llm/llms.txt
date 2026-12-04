@@ -47,6 +47,7 @@
 - DatePicker: Select a date. Support year, month, quarter, week, day type, support range selection, etc.
 - Form: It is used to collect, verify and submit data, and is generally composed of input boxes, radio boxes, check boxes, selectors and other controls
 - Input: Usually used to carry the text box of user information entry, often used in the form. Dialog box, table and other scenarios, in the input box based on the basic style can be extended according to the needs of a variety of information entry form.
+- InputNumber: An input for numbers. The API is the same as Input.Number, except that allowNull defaults to true: clearing the content gives null, and blur does not refill 0 or min.
 - Radio: Radio represents only one option from a group of mutually exclusive options
 - Rate: Rate component
 - Rule: Shineout Form defines a set of data verification mechanisms internally, and configures them through the rules property on the components in Form.
