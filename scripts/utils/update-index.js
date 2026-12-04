@@ -47,6 +47,7 @@ const whiteList = {
     'progress',
     'radio',
     'rate',
+    'segmented',
     'select',
     'skeleton',
     'slider',

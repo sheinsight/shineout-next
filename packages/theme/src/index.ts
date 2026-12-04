@@ -100,6 +100,9 @@ import { RadioTokens } from './radio/type';
 import Rate, { Rate as defaultRate } from './rate';
 import { RateTokens } from './rate/type';
 
+import Segmented, { Segmented as defaultSegmented } from './segmented';
+import { SegmentedTokens } from './segmented/type';
+
 import Select, { Select as defaultSelect } from './select';
 import { SelectTokens } from './select/type';
 
@@ -180,6 +183,7 @@ export type ThemeTokens = AlertTokens &
   ProgressTokens &
   RadioTokens &
   RateTokens &
+  SegmentedTokens &
   SelectTokens &
   SkeletonTokens &
   SliderTokens &
@@ -231,6 +235,7 @@ const Tokens: ThemeTokens = {
   ...Progress,
   ...Radio,
   ...Rate,
+  ...Segmented,
   ...Select,
   ...Skeleton,
   ...Slider,
@@ -282,6 +287,7 @@ const ComponentTokenMap: ThemeTokens = {
   ...defaultProgress,
   ...defaultRadio,
   ...defaultRate,
+  ...defaultSegmented,
   ...defaultSelect,
   ...defaultSkeleton,
   ...defaultSlider,

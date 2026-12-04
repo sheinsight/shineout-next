@@ -1,3 +1,9 @@
+## 3.10.5
+2026-12-04
+
+### 🆕 Feature
+- 新增 `Segmented` 分段控制器组件，在一组互斥选项中切换，选中项带滑块高亮和切换动画，支持垂直排列、胶囊形状和 `Form` 表单 ([#1824](https://github.com/sheinsight/shineout-next/pull/1824))
+
 ## 3.10.4-beta.5
 2026-11-23
 
