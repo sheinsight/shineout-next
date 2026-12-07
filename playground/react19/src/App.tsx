@@ -6,6 +6,7 @@ import TestImage from './cases/TestImage';
 import TestBasicComponents from './cases/TestBasicComponents';
 import TestReactRender from './cases/TestReactRender';
 import TestPerformance from './cases/TestPerformance';
+import TestOwnerStack from './cases/TestOwnerStack';
 
 const cases = [
   { key: 'react-render', label: '🔴 ReactRender 直接测试', component: TestReactRender },
@@ -14,6 +15,7 @@ const cases = [
   { key: 'image', label: '🔴 Image Gallery 命令式调用', component: TestImage },
   { key: 'basic', label: '🟢 基础组件渲染', component: TestBasicComponents },
   { key: 'perf', label: '🔬 性能 & 边界测试', component: TestPerformance },
+  { key: 'owner-stack', label: '🔬 captureOwnerStack 验证', component: TestOwnerStack },
 ] as const;
 
 export default function App() {
