@@ -1,8 +1,10 @@
 /**
  * cn - 表单方法
  *    -- 可以通过 formRef 去获得表单的一些方法集, 包含校验, 清空校验, 提交等
+ *    -- `validate`、`validateFieldsWithValue` 校验失败时会 reject，直接在按钮里调用必须自行 catch，否则控制台会报 `Uncaught (in promise)`；也可以使用 `submit` 或 `Form.Submit`，失败会走 onError，不需要 catch
  * en - Form Methods
  *    -- You can use formRef to get some methods of the form, including validation, clear validation, submission, etc
+ *    -- `validate` and `validateFieldsWithValue` reject when validation fails. Always catch them when called directly, otherwise the console reports `Uncaught (in promise)`. `submit` and `Form.Submit` handle failures through onError and need no catch
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Form, Input, TYPE, Button, Select, Rate, DatePicker } from 'shineout';
@@ -44,6 +46,7 @@ const App: React.FC = () => {
         <div><Button mode="outline" onClick={() => form.current?.submit()}>Submit</Button></div>
         <div><Button mode="outline"
           onClick={() =>
+            // 校验失败时 validate 会 reject，必须 catch，否则会报 Uncaught (in promise)
             form.current?.validate()
             .then((ok) => {
               console.log('validate success', ok);
