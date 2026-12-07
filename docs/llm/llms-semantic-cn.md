@@ -350,6 +350,15 @@ setConfig({
 | star | 每个评分项（星形图标） |
 | text | 附加文字区域 |
 
+### Segmented
+
+| Key | 说明 |
+|-----|------|
+| root | Segmented 最外层容器 |
+| item | 单个选项 |
+| thumb | 选中项的滑块背景 |
+| label | 选项文案 |
+
 ### Select
 
 | Key | 说明 |

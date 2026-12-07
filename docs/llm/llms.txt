@@ -51,6 +51,7 @@
 - Radio: Radio represents only one option from a group of mutually exclusive options
 - Rate: Rate component
 - Rule: Shineout Form defines a set of data verification mechanisms internally, and configures them through the rules property on the components in Form.
+- Segmented: Switch between a small set of mutually exclusive options. The selected item is highlighted by a sliding thumb and takes less space than Radio.
 - Select: Select Describe
 - Slider: Slider is a component that lets users select a value or range of values within a range of values.
 - Switch: Used for switching between two opposing states.
