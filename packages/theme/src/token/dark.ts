@@ -404,6 +404,7 @@ const DarkComponentToken: Partial<Record<keyof ThemeTokens, keyof Tokens>> = {
   menuDarkHeaderBorderColor: 'Neutral-border-1',
   menuSearchDarkFocusBackgroundColor: 'Neutral-fill-1',
   menuSearchDarkFocusShadow: 'Brand-2',
+  segmentedThumbBackgroundColor: 'Neutral-fill-4',
 };
 
 // 组件 token 的值保持为全局 token 名称，由 setToken 在调用时解析为当前 prefix 下的 css var 引用，

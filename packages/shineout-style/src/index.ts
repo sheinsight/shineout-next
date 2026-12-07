@@ -35,6 +35,7 @@ export * from './popover';
 export * from './progress';
 export * from './radio';
 export * from './rate';
+export * from './segmented';
 export * from './select';
 export * from './skeleton';
 export * from './slider';

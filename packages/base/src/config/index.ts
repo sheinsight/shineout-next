@@ -36,6 +36,7 @@ import type { TableSemanticKey } from '../table/table.type';
 import type { CascaderSemanticKey } from '../cascader/cascader.type';
 import type { CheckboxSemanticKey } from '../checkbox/checkbox.type';
 import type { RadioSemanticKey } from '../radio/radio.type';
+import type { SegmentedSemanticKey } from '../segmented/segmented.type';
 import type { RateSemanticKey } from '../rate/rate.type';
 import type { SliderSemanticKey } from '../slider/slider.type';
 import type { SwitchSemanticKey } from '../switch/switch.type';
@@ -627,6 +628,21 @@ type RadioConfig = {
   styles?: SemanticStyles<RadioSemanticKey>;
 }
 
+type SegmentedConfig = {
+  /**
+   * @en Global Semantic DOM classNames for Segmented (root / item / thumb / label).
+   * @cn Segmented 全局 Semantic DOM 类名（root / item / thumb / label）。
+   * @version 3.10.5
+   */
+  classNames?: SemanticClassNames<SegmentedSemanticKey>;
+  /**
+   * @en Global Semantic DOM styles for Segmented (root / item / thumb / label).
+   * @cn Segmented 全局 Semantic DOM 样式（root / item / thumb / label）。
+   * @version 3.10.5
+   */
+  styles?: SemanticStyles<SegmentedSemanticKey>;
+}
+
 type RateConfig = {
   /**
    * @en Global Semantic DOM classNames for Rate (root / star / text).
@@ -1017,6 +1033,12 @@ export interface ConfigOption {
    */
   radio?: RadioConfig;
   /**
+   * @en Global configuration for Segmented component
+   * @cn Segmented组件的全局配置
+   * @version 3.10.5
+   */
+  segmented?: SegmentedConfig;
+  /**
    * @en Global configuration for Rate component
    * @cn Rate组件的全局配置
    * @version 3.10.0
@@ -1151,6 +1173,7 @@ export const defaultConfig: ConfigOption = {
   cascader: {},
   checkbox: {},
   radio: {},
+  segmented: {},
   rate: {},
   slider: {},
   switch: {},

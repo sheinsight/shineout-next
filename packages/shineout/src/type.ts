@@ -35,6 +35,7 @@ export * as Progress from './progress/interface';
 export * as Radio from './radio/interface';
 export * as Rate from './rate/interface';
 export * as Rule from './rule/interface';
+export * as Segmented from './segmented/interface';
 export * as Select from './select/interface';
 export * as Skeleton from './skeleton/interface';
 export * as Slider from './slider/interface';

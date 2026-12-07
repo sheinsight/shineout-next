@@ -38,6 +38,7 @@ export { default as Progress } from './progress';
 export { default as Radio } from './radio';
 export { default as Rate } from './rate';
 export { default as Rule } from './rule';
+export { default as Segmented } from './segmented';
 export { default as Select } from './select';
 export { default as Skeleton } from './skeleton';
 export { default as Slider } from './slider';
