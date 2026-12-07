@@ -350,6 +350,15 @@ setConfig({
 | star | Each rating item (star icon) |
 | text | Auxiliary text area |
 
+### Segmented
+
+| Key | Description |
+|-----|-------------|
+| root | Segmented outermost wrapper element |
+| item | A single option |
+| thumb | Sliding thumb behind the selected item |
+| label | Option label text |
+
 ### Select
 
 | Key | Description |

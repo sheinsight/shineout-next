@@ -7282,6 +7282,133 @@ export default () => {
 
 ---
 
+## Segmented
+
+Switch between a small set of mutually exclusive options. The selected item is highlighted by a sliding thumb and takes less space than Radio.
+
+### Segmented Props
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| className | string | - | Custom class name |
+| size | \"small\" \| \"large\" \| \"default\" | \"default\" | There are three built-in size: small、default、large. |
+| style | CSSProperties | - | Custom style |
+| classNames | Partial<Record<\"root\" \| \"item\" \| \"thumb\" \| \"label\", string>> | - | Semantic DOM classNames for internal nodes. |
+| styles | Partial<Record<\"root\" \| \"item\" \| \"thumb\" \| \"label\", CSSProperties>> | - | Semantic DOM styles for internal nodes. |
+| **data** | any[] | - | The data items |
+| keygen | \| ObjectKey<DataItem>  \| ((data: DataItem, index?: number) => string \| number)  \| true | index | Key generator. When it is true, the data itself is used as the key. When it is a function, use its return value. When it is a string, use the value of that field, for example \"id\" is the same as (d) => d.id |
+| renderItem | ObjectKey<DataItem> \| ((data: DataItem, index: number) => ReactNode) | d => d | When it is a string, return d\\[string]. When it is a function, return the result of the function. |
+| format | ObjectKey<DataItem> \| ((data: DataItem) => Value) | d => d | Format value. The default value returns the original data. When it is a string, the value is read from the data item as a key, equivalent to (d) => d[format]. When it is a function, use its return value |
+| prediction | ((value: Value, data: DataItem) => boolean) | (value, data) => value === format(data) | By default, the result of the format function is used to compare whether it matches. When the data is regenerated and the same value comes from a different object, use prediction to decide whether it matches |
+| value | any | - | In the Form, value is taken over by the Form and the value will be invalid. |
+| defaultValue | Value | - | Default value |
+| onChange | ((value: Value, data: DataItem) => void) | - | The callback function for changing value |
+| disabled | boolean \| ((data: DataItem) => boolean) | false | When the value is true, disable all items. When the value is a function, disable the items for which the function returns true |
+| block | boolean | false | Fill the width of the parent container, and every item gets an equal width |
+| vertical | boolean | false | Arrange the items vertically |
+| shape | \"default\" \| \"round\" | \"default\" | Shape of the container and the thumb |
+| checkedBold | boolean | false | Make the font of the checked item bold. Note that bold text is wider, so the width of the item changes when it is switched |
+| name | Name | - | The key access data in the Form |
+| beforeChange | ((value: T) => void \| T) | - | The callback before the value is changed, when the return value is not empty, it will be used as the new value of the component |
+| reserveAble | boolean | - | Controls whether to preserve field data when component unmounts. Set to true to keep data in form state after component removal. Useful for dynamic forms, conditional fields, or when temporarily hiding/showing fields while preserving their values |
+| rules | RuleItem[] | - | Array of validation rules to validate field value. Each rule can be a function, regular expression, or rule object. Supports built-in rules (required, email, etc.) and custom validation logic. See [Rule](/components/rule) for detailed configuration |
+| onError | ((error?: Error) => void) | - | Callback function triggered when validation completes. Receives validation error (if any) as parameter. Useful for custom error handling, logging validation results, or triggering side effects based on validation state |
+| bind | string[] | - | Array of field names that should be re-validated when current field\"s value changes. Enables field linkage validation for dependent fields. Commonly used in scenarios like password confirmation, related dropdown selections, or interdependent form calculations |
+| clearToUndefined | boolean | - | If set to true, the form will not automatically delete the data after the component is uninstalled |
+| validateTrigger | \"change\" \| \"change-blur\" | - | Controls when to trigger field validation. If not set, inherits from Form\"s validateTrigger. \"change\" triggers validation on value change only, \"change-blur\" triggers validation on both value change and blur. Overrides Form\"s global validateTrigger setting for this specific field |
+
+### Semantic DOM
+
+| Key | Description |
+|-----|-------------|
+| root | Segmented outermost wrapper element |
+| item | A single option |
+| thumb | Sliding thumb behind the selected item |
+| label | Option label text |
+
+```tsx
+<Segmented
+  classNames={{ root: 'my-segmented' }}
+  styles={{ root: { background: '#eef2ff' } }}
+/>
+```
+
+### Examples
+
+#### Base
+
+```tsx
+/**
+ * cn - 基本用法
+ *    -- 通过 `data` 传入选项，选中项由滑块高亮。支持 `defaultValue` 非受控和 `value` + `onChange` 受控两种用法
+ * en - Base
+ *    -- Pass options through `data`. The selected item is highlighted by a sliding thumb. Supports uncontrolled `defaultValue` and controlled `value` with `onChange`
+ */
+import React from 'react';
+import { Segmented } from 'shineout';
+
+const data = ['Daily', 'Weekly', 'Monthly'];
+
+const App: React.FC = () => {
+  const [value, setValue] = React.useState('Weekly');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start' }}>
+      <Segmented keygen data={data} defaultValue='Daily' />
+      <Segmented keygen data={data} value={value} onChange={setValue} />
+      <span>value: {value}</span>
+    </div>
+  );
+};
+
+export default App;
+```
+
+#### Size
+
+```tsx
+/**
+ * cn - 尺寸
+ *    -- 通过 `size` 设置 small、default、large 三种尺寸
+ * en - Size
+ *    -- Use `size` to set small, default or large
+ */
+import React from 'react';
+import { Segmented } from 'shineout';
+
+const data = ['Daily', 'Weekly', 'Monthly'];
+
+const App: React.FC = () => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start' }}>
+    <Segmented keygen data={data} size='small' defaultValue='Daily' />
+    <Segmented keygen data={data} defaultValue='Daily' />
+    <Segmented keygen data={data} size='large' defaultValue='Daily' />
+  </div>
+);
+
+export default App;
+```
+
+#### Block
+
+```tsx
+/**
+ * cn - 撑满宽度
+ *    -- 设置 `block` 后撑满父容器宽度，每个选项等分宽度
+ * en - Block
+ *    -- With `block`, the component fills the parent width and every item gets an equal width
+ */
+import React from 'react';
+import { Segmented } from 'shineout';
+
+const App: React.FC = () => (
+  <Segmented block keygen data={['Daily', 'Weekly', 'Monthly']} defaultValue='Weekly' />
+);
+
+export default App;
+```
+
+---
+
 ## Select
 
 Select Describe
