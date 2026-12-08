@@ -265,7 +265,10 @@ export const usePositionStyle = (config: PositionStyleConfig) => {
         setTransform(style, '');
         if (adjust) {
           overRight = rect.left + context.popUpWidth - bodyRect.right + containerScrollBarWidth;
-          if (style.left < 0 && targetRect) {
+          // 触发器已超出视口左侧时，回退到 auto（贴挂载容器左边缘），避免弹出层被视口裁切。
+          // 只看 style.left < 0 不够：挂载容器不在视口原点时（如挂载到 Modal 内部），
+          // style.left 为负仅表示触发器在容器左侧，弹出层仍在视口内，回退 auto 会让弹出层偏到容器左边缘。
+          if (style.left < 0 && rect.left < 0 && targetRect) {
             style.left = 'auto';
           }
         }

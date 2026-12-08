@@ -1,3 +1,9 @@
+## 3.10.5-beta.2
+2026-12-07
+
+### 🐞 BugFix
+- 修复 `Select`、`Cascader`、`TreeSelect`、`DatePicker`、`Dropdown`、`Popover` 等弹出层挂载到页面左上角以外的容器（如 `Modal` 内部）时，触发器位于容器左侧会导致弹出层向右偏离触发器的问题 ([#1827](https://github.com/sheinsight/shineout-next/pull/1827))
+
 ## 3.10.5-beta.1
 2026-12-04
 
