@@ -17,12 +17,14 @@ const segmentedStyle: JsStyles<keyof SegmentedClasses> = {
     maxWidth: '100%',
   },
   wrapperSmall: {
+    padding: token.segmentedSmallPadding,
     fontSize: token.segmentedSmallFontSize,
     '& $item': {
       padding: `${token.segmentedSmallItemPaddingY} ${token.segmentedSmallItemPaddingX}`,
     },
   },
   wrapperLarge: {
+    padding: token.segmentedLargePadding,
     fontSize: token.segmentedLargeFontSize,
     '& $item': {
       padding: `${token.segmentedLargeItemPaddingY} ${token.segmentedLargeItemPaddingX}`,
@@ -124,6 +126,7 @@ const segmentedStyle: JsStyles<keyof SegmentedClasses> = {
     justifyContent: 'center',
     minWidth: 0,
     overflow: 'hidden',
+    lineHeight: token.lineHeightDynamic,
   },
   input: {
     position: 'absolute',

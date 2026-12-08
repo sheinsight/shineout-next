@@ -1,3 +1,8 @@
+## 3.10.5-beta.3
+2026-12-08
+### 💅 Style
+- 调整 `Tabs` `fill` 形态样式，与 `Segmented` 保持一致，各尺寸高度略有下降，以便与 `Button` 水平排列时视觉协调 ([#1830](https://github.com/sheinsight/shineout-next/pull/1830))
+
 ## 3.10.4-beta.4
 2026-11-17
 ### 💅 Style

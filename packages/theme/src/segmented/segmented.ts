@@ -6,12 +6,12 @@ import { SegmentedTokens } from './type';
 const segmentedTokens: SegmentedTokens = {
   segmentedBackgroundColor: 'Neutral-fill-2',
   segmentedBorderRadius: 'Radius-default',
-  segmentedPadding: 'Spacing-2',
+  segmentedPadding: 'Spacing-3',
   segmentedFontColor: 'Neutral-text-5',
   segmentedFontSize: 'Font-14',
   segmentedFontWeight: 'Weight-regular',
   segmentedItemPaddingX: 'Spacing-12',
-  segmentedItemPaddingY: 'Spacing-4',
+  segmentedItemPaddingY: 'Spacing-2',
   segmentedThumbBackgroundColor: 'Neutral-fill-1',
   segmentedThumbShadow: 'Shadow-1',
   segmentedHoverFontColor: 'Neutral-text-5',
@@ -23,11 +23,13 @@ const segmentedTokens: SegmentedTokens = {
   segmentedCheckedFontWeight: 'Weight-medium',
   segmentedDisabledFontColor: 'Neutral-text-2',
   segmentedSmallFontSize: 'Font-12',
+  segmentedSmallPadding: 'Spacing-2',
   segmentedSmallItemPaddingX: 'Spacing-8',
-  segmentedSmallItemPaddingY: 'Spacing-1',
+  segmentedSmallItemPaddingY: 'Spacing-0',
   segmentedLargeFontSize: 'Font-16',
+  segmentedLargePadding: 'Spacing-4',
   segmentedLargeItemPaddingX: 'Spacing-16',
-  segmentedLargeItemPaddingY: 'Spacing-7',
+  segmentedLargeItemPaddingY: 'Spacing-4',
 };
 
 export default segmentedTokens;

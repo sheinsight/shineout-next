@@ -220,19 +220,19 @@ export interface TabsTokens {
   tabsFillPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-4
+   * @token Spacing-3
    * @description 标签页填充模式内边距（垂直方向）
    */
   tabsFillPaddingY: string;
   /**
    * @type {string}
-   * @token Spacing-16
+   * @token Spacing-12
    * @description 标签页填充模式内部容器的内边距（水平方向）
    */
   tabsFillInnerPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-5
+   * @token Spacing-2
    * @description 标签页填充模式内部容器的内边距（垂直方向）
    */
   tabsFillInnerPaddingY: string;
@@ -568,13 +568,13 @@ export interface TabsTokens {
   tabsSmallFillPaddingY: string;
   /**
    * @type {string}
-   * @token Spacing-12
+   * @token Spacing-8
    * @description 标签页小尺寸填充模式内部容器的内边距（水平方向）
    */
   tabsSmallFillInnerPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-3
+   * @token Spacing-0
    * @description 标签页小尺寸填充模式内部容器的内边距（垂直方向）
    */
   tabsSmallFillInnerPaddingY: string;
@@ -712,7 +712,7 @@ export interface TabsTokens {
   tabsLargeFillPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-6
+   * @token Spacing-4
    * @description 标签页大尺寸填充模式内边距（垂直方向）
    */
   tabsLargeFillPaddingY: string;
@@ -724,7 +724,7 @@ export interface TabsTokens {
   tabsLargeFillInnerPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-7
+   * @token Spacing-4
    * @description 标签页大尺寸填充模式内部容器的内边距（垂直方向）
    */
   tabsLargeFillInnerPaddingY: string;

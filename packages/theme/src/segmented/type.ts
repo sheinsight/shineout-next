@@ -16,7 +16,7 @@ export interface SegmentedTokens {
   segmentedBorderRadius: string;
   /**
    * @type {string}
-   * @token Spacing-2
+   * @token Spacing-3
    * @description 分段控制器内边距
    */
   segmentedPadding: string;
@@ -46,7 +46,7 @@ export interface SegmentedTokens {
   segmentedItemPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-4
+   * @token Spacing-2
    * @description 分段控制器选项内边距（垂直方向）
    */
   segmentedItemPaddingY: string;
@@ -118,13 +118,19 @@ export interface SegmentedTokens {
   segmentedSmallFontSize: string;
   /**
    * @type {string}
+   * @token Spacing-2
+   * @description 分段控制器小尺寸内边距
+   */
+  segmentedSmallPadding: string;
+  /**
+   * @type {string}
    * @token Spacing-8
    * @description 分段控制器小尺寸选项内边距（水平方向）
    */
   segmentedSmallItemPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-1
+   * @token Spacing-0
    * @description 分段控制器小尺寸选项内边距（垂直方向）
    */
   segmentedSmallItemPaddingY: string;
@@ -136,13 +142,19 @@ export interface SegmentedTokens {
   segmentedLargeFontSize: string;
   /**
    * @type {string}
+   * @token Spacing-4
+   * @description 分段控制器大尺寸内边距
+   */
+  segmentedLargePadding: string;
+  /**
+   * @type {string}
    * @token Spacing-16
    * @description 分段控制器大尺寸选项内边距（水平方向）
    */
   segmentedLargeItemPaddingX: string;
   /**
    * @type {string}
-   * @token Spacing-7
+   * @token Spacing-4
    * @description 分段控制器大尺寸选项内边距（垂直方向）
    */
   segmentedLargeItemPaddingY: string;
