@@ -165,6 +165,8 @@ const getFillStyle = () => {
           background: 'transparent',
           transition: 'background .15s ease-out',
         },
+        '$small &:before': { height: 12, top: 'calc(50% - 6px)' },
+        '$large &:before': { height: 16, top: 'calc(50% - 8px)' },
         '&[dir=ltr]::before': { left: 0 },
         '&[dir=rtl]::before': { right: 0 },
       },

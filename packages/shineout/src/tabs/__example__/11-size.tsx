@@ -1,6 +1,6 @@
 /**
- * cn - 大小
- *    -- 通过 `size` 属性设置标签页的大小，支持 `small`、`default`、`large` 三种尺寸
+ * cn - 尺寸
+ *    -- 通过 `size` 属性设置标签页的尺寸，支持 `small`、`default`、`large` 三种尺寸
  *    -- 大号页签用在页头区域，小号用在弹出框等较狭窄的容器内
  * en - Size
  *    -- Set the size of tabs through the `size` property, supports `small`, `default`, `large`
