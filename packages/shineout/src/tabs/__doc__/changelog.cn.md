@@ -1,3 +1,8 @@
+## 3.10.5-beta.4
+2026-12-09
+### 💅 Style
+- 优化 `Tabs` `fill` 形态页签之间分隔竖线的高度，`small`、`large` 尺寸下的竖线高度与页签尺寸相匹配 ([#1831](https://github.com/sheinsight/shineout-next/pull/1831))
+
 ## 3.10.5-beta.3
 2026-12-08
 ### 💅 Style

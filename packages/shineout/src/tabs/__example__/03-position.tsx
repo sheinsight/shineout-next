@@ -8,12 +8,14 @@
  *    -- Currently supported positions are top-left, top-right, bottom-left, bottom-right, left-top, right-top
  */
 import { useState } from 'react';
-import { Tabs, Radio, Form } from 'shineout';
+import { Tabs, Radio, Form, Alert } from 'shineout';
 
 export default () => {
   const [shape, setShape] = useState('line');
   const [position, setPosition] = useState('top-left');
   const shapes = ['line', 'card', 'button', 'fill', 'dash'];
+  // button、fill 不支持竖排位置，选到时会回落为 top-left
+  const unsupported = (shape === 'button' || shape === 'fill') && ['left-top', 'right-top'].includes(position);
   const positions = [
     'top-left',
     'top-right',
@@ -57,6 +59,15 @@ export default () => {
           })}
         </Tabs>
       </div>
+
+      {unsupported && (
+        <Alert icon type='warning' style={{ marginTop: 16 }} title='当前组合不支持'>
+          <code>{shape}</code> 形态仅支持 <code>top-left</code>、<code>top-right</code>、
+          <code>bottom-left</code>、<code>bottom-right</code> 四个位置，选择 <code>{position}</code>{' '}
+          时会自动回落为 <code>top-left</code>。竖排请使用 <code>line</code>、<code>card</code> 或{' '}
+          <code>dash</code> 形态。
+        </Alert>
+      )}
     </div>
   );
 };
