@@ -27,9 +27,9 @@ const segmentedTokenValue = {};
 const segmentedTokenExtraValue = {
   background: { color: 'Neutral-fill-2' },
   border: { radius: 'Radius-default' },
-  padding: 'Spacing-2',
+  padding: 'Spacing-3',
   font: { color: 'Neutral-text-5', size: 'Font-14', weight: 'Weight-regular' },
-  item: { padding: { x: 'Spacing-12', y: 'Spacing-4' } },
+  item: { padding: { x: 'Spacing-12', y: 'Spacing-2' } },
   thumb: { background: { color: 'Neutral-fill-1' }, shadow: 'Shadow-1' },
   hover: { font: { color: 'Neutral-text-5' }, background: { color: 'Neutral-fill-3' } },
   active: { background: { color: 'Neutral-fill-4' } },
@@ -37,8 +37,8 @@ const segmentedTokenExtraValue = {
   round: { border: { radius: 'Radius-full' } },
   checked: { font: { color: 'Neutral-text-5', weight: 'Weight-medium' } },
   disabled: { font: { color: 'Neutral-text-2' } },
-  small: { font: { size: 'Font-12' }, item: { padding: { x: 'Spacing-8', y: 'Spacing-1' } } },
-  large: { font: { size: 'Font-16' }, item: { padding: { x: 'Spacing-16', y: 'Spacing-7' } } },
+  small: { font: { size: 'Font-12' }, padding: 'Spacing-2', item: { padding: { x: 'Spacing-8', y: 'Spacing-0' } } },
+  large: { font: { size: 'Font-16' }, padding: 'Spacing-4', item: { padding: { x: 'Spacing-16', y: 'Spacing-4' } } },
 };
 
 module.exports = {
