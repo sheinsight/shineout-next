@@ -1,3 +1,8 @@
+## 3.10.5-beta.5
+2026-12-11
+### 🐞 BugFix
+- 修复 `Table` 同时设置 `summary` 与右侧固定列时，横向滚动到最右侧出现约 12px 多余空白的问题 ([#1832](https://github.com/sheinsight/shineout-next/pull/1832))
+
 ## 3.10.3-beta.5
 2026-10-21
 ### 🚀 Performance
