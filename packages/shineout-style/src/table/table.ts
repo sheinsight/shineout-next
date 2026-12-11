@@ -564,7 +564,12 @@ const tableStyle: JsStyles<TableClassType> = {
       opacity: 0,
     },
   },
-  cellIgnoreBorder: {},
+  cellIgnoreBorder: {
+    // 最后一列不需要固定列阴影，且阴影伪元素会向单元格外延伸 shadowWidth，撑大横向滚动区域
+    '&::after': {
+      display: 'none',
+    },
+  },
   cellSortable: {
     cursor: 'pointer',
     '&:hover': {
