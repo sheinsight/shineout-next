@@ -1,7 +1,15 @@
 const path = require('path');
 const packages = ['hooks', 'base', 'shineout-style', 'theme', 'shineout'];
 const fs = require('fs');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+
+const execFileAsync = promisify(execFile);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// 写入 Sigstore 透明日志（--provenance）偶发 500，重试即可恢复
+const PUBLISH_RETRY_TIMES = 3;
+const PUBLISH_RETRY_DELAY = 10000;
 
 const mianPackage = require(path.resolve(__dirname, '../package.json'));
 const version = mianPackage.version;
@@ -78,29 +86,50 @@ const validateFile = (name) => {
   }
 };
 
-const publishPackage = (name) => {
+const errorText = (error) => `${error.stderr || ''}${error.stdout || ''}${error.message || ''}`;
+
+// npm 对已发布过的版本返回 E403 "You cannot publish over the previously published versions"
+const isAlreadyPublished = (error) =>
+  /cannot publish over the previously published versions/i.test(errorText(error));
+
+const isTlogError = (error) => /TLOG_CREATE_ENTRY_ERROR/.test(errorText(error));
+
+const publishPackage = async (name) => {
   const distPath = path.resolve(__dirname, `../packages/${name}/dist`);
-  exec(
-    'npm publish ' + distPath + ' --access public --provenance' + (tag ? ` --tag ${tag}` : ''),
-    (error, stdout) => {
-      if (error) {
-        console.error(error);
-        process.exit(1);
+  const packageName = require(path.resolve(__dirname, `../packages/${name}/package.json`)).name;
+  const args = ['publish', distPath, '--access', 'public', '--provenance'];
+  if (tag) args.push('--tag', tag);
+
+  for (let attempt = 1; attempt <= PUBLISH_RETRY_TIMES; attempt++) {
+    try {
+      const { stdout } = await execFileAsync('npm', args, { maxBuffer: 20 * 1024 * 1024 });
+      console.log(stdout);
+      return;
+    } catch (error) {
+      // 重跑流程时，之前已发布成功的包不能重复发布，直接跳过
+      if (isAlreadyPublished(error)) {
+        console.log(`${packageName}@${version} 已发布，跳过`);
         return;
       }
-      console.log(stdout);
-    },
-  );
+      // 只重试透明日志的偶发错误，其他错误（权限、网络配置等）重试没有意义，直接失败
+      if (!isTlogError(error) || attempt === PUBLISH_RETRY_TIMES) throw error;
+      console.error(`${packageName}@${version} 写入透明日志失败，${PUBLISH_RETRY_DELAY / 1000}s 后重试（${attempt}/${PUBLISH_RETRY_TIMES}）`);
+      await sleep(PUBLISH_RETRY_DELAY);
+    }
+  }
 };
 
-try {
-  packages.forEach((name) => {
+// 按顺序逐个发布（shineout 依赖前面的包），任何一个失败立即停止，避免并发导致只发布出一部分
+const main = async () => {
+  for (const name of packages) {
     validateFile(name);
     buildJason(name);
     copyFile(name);
-    publishPackage(name);
-  });
-} catch (error) {
+    await publishPackage(name);
+  }
+};
+
+main().catch((error) => {
   console.error(error);
   process.exit(1);
-}
+});
