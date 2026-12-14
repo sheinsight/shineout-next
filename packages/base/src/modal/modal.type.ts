@@ -98,8 +98,8 @@ export interface ModalProps extends Pick<CommonType, 'className' | 'style'> {
   forceMask?: boolean;
 
   /**
-   * @en In multi-layer Modal, the mask follows the topmost Modal. Lower Modals hide their mask, and it is shown again when the upper Modal closes. Set it on every Modal in the stack
-   * @cn 多层 Modal 场景下，遮罩始终跟随最上层的 Modal 显示，下层 Modal 不再显示遮罩，上层关闭后下层遮罩自动恢复。需要在每一层 Modal 上都设置
+   * @en In multi-layer Modal, the mask follows the topmost Modal. Lower Modals hide their mask, and it is shown again when the upper Modal closes. Set it on every Modal in the stack, otherwise a Modal without it still shows the mask by the default rule and two masks may overlap. Takes precedence over forceMask when both are set
+   * @cn 多层 Modal 场景下，遮罩始终跟随最上层的 Modal 显示，下层 Modal 不再显示遮罩，上层关闭后下层遮罩自动恢复。需要在每一层 Modal 上都设置，未设置的 Modal 仍按默认规则显示遮罩，可能出现两层遮罩叠加。与 forceMask 同时设置时以 maskFollowTop 为准
    * @default false
    * @version 3.10.5
    */
