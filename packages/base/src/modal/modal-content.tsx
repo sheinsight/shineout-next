@@ -28,12 +28,15 @@ type CascadeConfig = {
 }
 interface ModalConfig {
   instanceIds: string[];
+  // 当前处于可见状态且需要显示遮罩的 modal，按打开顺序排列，最后一个即最上层
+  maskIds: string[];
   cascadeConfigs: CascadeConfig[];
   originDocumentStyle: OriginDocumentStyle,
 }
 
 const config = {
   instanceIds: [],
+  maskIds: [],
   cascadeConfigs: [],
   originDocumentStyle: null,
 }
@@ -58,6 +61,16 @@ const addModalCascadeConfig = (options: CascadeConfig) => {
 
 const removeModalInstance = (instanceId: string) => {
   state.mutate.instanceIds = state.mutate.instanceIds.filter((id) => id !== instanceId)
+}
+
+const addModalMaskId = (instanceId: string) => {
+  if (state.mutate.maskIds.includes(instanceId)) return;
+  state.mutate.maskIds.push(instanceId);
+}
+
+const removeModalMaskId = (instanceId: string) => {
+  if (!state.mutate.maskIds.includes(instanceId)) return;
+  state.mutate.maskIds = state.mutate.maskIds.filter((id) => id !== instanceId);
 }
 
 const removeModalCascadeConfig = (instanceId: string) => {
@@ -142,9 +155,11 @@ const Modal = (props: ModalContentProps) => {
   });
 
   const showMask = useMemo(() => {
+    // 遮罩跟随最上层：只有最后一个打开的 modal 显示遮罩，上层关闭后遮罩回到下一层
+    if (props.maskFollowTop) return config.maskIds[config.maskIds.length - 1] === context.instanceId
     if (props.forceMask) return config.instanceIds.includes(context.instanceId)
     return config.instanceIds[0] === context.instanceId
-  }, [config.instanceIds, props.forceMask])
+  }, [config.instanceIds, config.maskIds, props.forceMask, props.maskFollowTop])
 
   const rerender = useRender();
   const handleMaskVisible = () => {
@@ -287,6 +302,15 @@ const Modal = (props: ModalContentProps) => {
   const hideMask = props.hideMask || maskProp === false;
   const maskBlur = typeof maskProp === 'object' && maskProp?.blur;
 
+  // 维护遮罩栈：仅可见且自身需要遮罩的 modal 参与，visible 变为 false 时立即出栈，让下层遮罩及时恢复
+  useEffect(() => {
+    if (props.maskFollowTop && visible && !hideMask) {
+      addModalMaskId(context.instanceId);
+    } else {
+      removeModalMaskId(context.instanceId);
+    }
+  }, [props.maskFollowTop, visible, hideMask]);
+
   useEffect(() => {
     if (!hideMask) {
       if (visible) {
@@ -307,6 +331,7 @@ const Modal = (props: ModalContentProps) => {
     // unmount
     return () => {
       removeModalInstance(context.instanceId)
+      removeModalMaskId(context.instanceId);
       removeModalCascadeConfig(context.instanceId);
       const instanceIds = getInstanceIds();
       if (instanceIds.length === 0) {
@@ -532,7 +557,13 @@ const Modal = (props: ModalContentProps) => {
           semClass('root'),
         )}
         onAnimationEnd={handleAnimationEnd}
-        style={{ background: props.maskBackground, zIndex: props.zIndex, display: !visible && !animation ? 'none' : undefined, ...semStyle('root') }}
+        style={{
+          background: props.maskBackground,
+          zIndex: props.zIndex,
+          display: !visible && !animation ? 'none' : undefined,
+          transition: props.maskFollowTop ? 'background 0.3s ease' : undefined,
+          ...semStyle('root'),
+        }}
         dir={globalConfig.direction}
       >
         <div
