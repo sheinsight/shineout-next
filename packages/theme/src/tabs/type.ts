@@ -214,7 +214,7 @@ export interface TabsTokens {
   tabsLineDisabledFontColor: string;
   /**
    * @type {string}
-   * @token Spacing-4
+   * @token Spacing-3
    * @description 标签页填充模式内边距（水平方向）
    */
   tabsFillPaddingX: string;
@@ -706,7 +706,7 @@ export interface TabsTokens {
   tabsLargeLineHoverFontSize: string;
   /**
    * @type {string}
-   * @token Spacing-6
+   * @token Spacing-4
    * @description 标签页大尺寸填充模式内边距（水平方向）
    */
   tabsLargeFillPaddingX: string;
