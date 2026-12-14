@@ -14,7 +14,7 @@ import SegmentedForm from '../__example__/006-form';
 import SegmentedVertical from '../__example__/007-vertical';
 import SegmentedShape from '../__example__/008-shape';
 import SegmentedIcon from '../__example__/009-icon';
-import SegmentedCheckedBold from '../__example__/010-checked-bold';
+import SegmentedCheckedStyle from '../__example__/010-checked-style';
 import SegmentedSemantic from '../__example__/011-semantic';
 
 const SO = 'soui-segmented';
@@ -34,7 +34,7 @@ describe('Segmented[Base]', () => {
   mountTest(SegmentedShape);
   mountTest(SegmentedIcon);
   mountTest(SegmentedSemantic);
-  mountTest(SegmentedCheckedBold);
+  mountTest(SegmentedCheckedStyle);
 
   test('should render items and mark defaultValue as checked', () => {
     const { container } = render(<Segmented keygen data={data} defaultValue='Weekly' />);
@@ -155,6 +155,13 @@ describe('Segmented[Base]', () => {
     expect(container.firstElementChild).not.toHaveClass(`${SO}-wrapper-checked-bold`);
     rerender(<Segmented keygen data={data} checkedBold />);
     expect(container.firstElementChild).toHaveClass(`${SO}-wrapper-checked-bold`);
+  });
+
+  test('checkedShadow should add the wrapper class only when enabled', () => {
+    const { container, rerender } = render(<Segmented keygen data={data} />);
+    expect(container.firstElementChild).not.toHaveClass(`${SO}-wrapper-checked-shadow`);
+    rerender(<Segmented keygen data={data} checkedShadow />);
+    expect(container.firstElementChild).toHaveClass(`${SO}-wrapper-checked-shadow`);
   });
 
   test('renderItem supports string key and function', () => {

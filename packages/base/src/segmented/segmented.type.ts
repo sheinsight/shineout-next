@@ -26,6 +26,10 @@ export interface SegmentedClasses {
    */
   wrapperCheckedBold: string;
   /**
+   * 选中项显示阴影
+   */
+  wrapperCheckedShadow: string;
+  /**
    * 胶囊形状
    */
   wrapperRound: string;
@@ -153,4 +157,11 @@ export interface SegmentedProps<DataItem, Value>
    * @version 3.10.5
    */
   checkedBold?: boolean;
+  /**
+   * @en Show a shadow on the checked item
+   * @cn 选中项显示阴影
+   * @default false
+   * @version 3.10.5
+   */
+  checkedShadow?: boolean;
 }
