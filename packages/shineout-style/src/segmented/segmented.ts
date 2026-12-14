@@ -71,7 +71,6 @@ const segmentedStyle: JsStyles<keyof SegmentedClasses> = {
     pointerEvents: 'none',
     borderRadius: token.segmentedBorderRadius,
     backgroundColor: token.segmentedThumbBackgroundColor,
-    boxShadow: token.segmentedThumbShadow,
   },
   // 首次定位完成后才启用动画，避免初始渲染时滑块从 0 滑入
   thumbReady: {
@@ -113,6 +112,11 @@ const segmentedStyle: JsStyles<keyof SegmentedClasses> = {
   wrapperCheckedBold: {
     '& $itemChecked': {
       fontWeight: token.segmentedCheckedFontWeight,
+    },
+  },
+  wrapperCheckedShadow: {
+    '& $thumb': {
+      boxShadow: token.segmentedThumbShadow,
     },
   },
   itemDisabled: {

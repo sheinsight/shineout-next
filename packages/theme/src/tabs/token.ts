@@ -80,7 +80,7 @@ const tabsTokenExtraValue = {
     disabled: { font: { color: 'Neutral-text-2', weight: '' }, background: { color: '' } },
   },
   fill: {
-    padding: { x: 'Spacing-4', y: 'Spacing-3' },
+    padding: { x: 'Spacing-3', y: 'Spacing-3' },
     inner: { padding: { x: 'Spacing-12', y: 'Spacing-2' } },
     font: { color: 'Neutral-text-5', weight: 'Weight-regular', size: 'Font-14' },
     background: { color: 'Neutral-fill-2' },
@@ -168,7 +168,7 @@ const tabsTokenExtraValue = {
       hover: { font: { size: 'Font-16' } },
     },
     fill: {
-      padding: { x: 'Spacing-6', y: 'Spacing-4' },
+      padding: { x: 'Spacing-4', y: 'Spacing-4' },
       inner: { padding: { x: 'Spacing-20', y: 'Spacing-4' } },
       font: { size: 'Font-16' },
       active: { font: { size: 'Font-16' } },

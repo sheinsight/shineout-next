@@ -33,6 +33,7 @@ const Segmented = <DataItem, Value>(props0: SegmentedProps<DataItem, Value>) => 
     vertical,
     shape,
     checkedBold,
+    checkedShadow,
     disabled,
     data,
     keygen,
@@ -133,6 +134,7 @@ const Segmented = <DataItem, Value>(props0: SegmentedProps<DataItem, Value>) => 
     !!vertical && classes?.wrapperVertical,
     shape === 'round' && classes?.wrapperRound,
     !!checkedBold && classes?.wrapperCheckedBold,
+    !!checkedShadow && classes?.wrapperCheckedShadow,
     allDisabled && classes?.wrapperDisabled,
     semClass('root'),
   );
