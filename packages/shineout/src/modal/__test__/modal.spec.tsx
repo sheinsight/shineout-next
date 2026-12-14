@@ -614,6 +614,42 @@ describe('Modal[Mask]', () => {
       classTest(item, wrapperIsMask);
     });
   });
+  test('should make mask follow the topmost modal when set maskFollowTop', async () => {
+    const App = () => {
+      const [visible, setVisible] = React.useState(false);
+      const [visibleSec, setVisibleSec] = React.useState(false);
+      return (
+        <div>
+          <Button onClick={() => setVisible(true)}>show</Button>
+          <Modal visible={visible} onClose={() => setVisible(false)} maskFollowTop>
+            <Button onClick={() => setVisibleSec(true)}>show</Button>
+            <Modal visible={visibleSec} onClose={() => setVisibleSec(false)} maskFollowTop>
+              Demo
+            </Modal>
+          </Modal>
+        </div>
+      );
+    };
+    const { container } = render(<App />);
+    fireEvent.click(container.querySelector('button')!);
+    const modalBody = document.querySelector(body)!;
+    // 只有一层时，遮罩显示在第一层
+    classTest(document.querySelectorAll(wrapper)[0], wrapperIsMask);
+    fireEvent.click(modalBody.querySelector('button')!);
+    const modalWrappers = document.querySelectorAll(wrapper);
+    expect(modalWrappers.length).toBe(2);
+    // 打开第二层后，遮罩移到第二层，第一层不再显示（全局状态的更新是异步通知的）
+    await waitFor(() => {
+      classTest(modalWrappers[0], wrapperIsMask, false);
+      classTest(modalWrappers[1], wrapperIsMask);
+    });
+    // 关闭第二层后，第一层遮罩恢复
+    fireEvent.click(modalWrappers[1].querySelector(mask)!);
+    await waitFor(() => {
+      classTest(modalWrappers[1], wrapperIsMask, false);
+      classTest(modalWrappers[0], wrapperIsMask);
+    });
+  });
 });
 describe('Modal[Confirm]', () => {
   test('should render when set text', () => {

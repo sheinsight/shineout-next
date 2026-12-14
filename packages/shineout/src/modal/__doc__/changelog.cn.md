@@ -1,3 +1,8 @@
+## 3.10.5-beta.7
+2026-12-14
+### 🆕 Feature
+- `Modal` 新增 `maskFollowTop` 属性，多层 Modal 时遮罩始终跟随最上层显示，上层关闭后下层遮罩自动恢复 ([#1835](https://github.com/sheinsight/shineout-next/pull/1835))
+
 ## 3.9.10-beta.1
 2026-02-25
 ### 🆕 Feature
