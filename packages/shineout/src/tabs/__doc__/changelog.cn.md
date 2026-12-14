@@ -1,3 +1,8 @@
+## 3.10.5-beta.8
+2026-12-14
+### 💅 Style
+- 调整 `Tabs` `fill` 形态页签的左右内边距，默认和 `large` 尺寸下略微收窄 ([#1836](https://github.com/sheinsight/shineout-next/pull/1836))
+
 ## 3.10.5-beta.4
 2026-12-09
 ### 💅 Style
