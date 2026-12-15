@@ -108,6 +108,7 @@ if (util.isBrowser()) {
 
 const Modal = (props: ModalContentProps) => {
   const modalClasses = props.jssStyle?.modal?.();
+  const alertClasses = props.jssStyle?.alert?.();
   const panelRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const popupCtx = useContext(popupContext);
@@ -371,9 +372,16 @@ const Modal = (props: ModalContentProps) => {
   }, [visible]);
 
   // render
-  const renderIcon = (isEmptyTitle?: boolean) => {
-    const iconRoot = classNames(modalClasses?.headerIcon, isEmptyTitle && modalClasses?.emptyIcon);
+  const { icon } = props;
+  const isCustomIcon = icon !== undefined && icon !== null && typeof icon !== 'boolean';
+  const hasIcon = icon !== false && (isCustomIcon || (!!props.type && !!AlertIconMap[props.type]));
 
+  const renderIcon = (isEmptyTitle?: boolean) => {
+    if (icon === false) return null;
+    const iconRoot = classNames(modalClasses?.headerIcon, isEmptyTitle && modalClasses?.emptyIcon);
+    if (isCustomIcon) {
+      return <span className={classNames(iconRoot, alertClasses?.icon)}>{icon}</span>;
+    }
     return <AlertIcon jssStyle={props.jssStyle} type={props.type} className={iconRoot} />;
   };
   const renderHeader = () => {
@@ -426,7 +434,7 @@ const Modal = (props: ModalContentProps) => {
       <div
         className={classNames(
           modalClasses?.body,
-          props.type && !!AlertIconMap[props.type] && modalClasses?.bodyWithIcon,
+          hasIcon && modalClasses?.bodyWithIcon,
           semClass('body'),
         )}
         style={bodyStyle}

@@ -51,4 +51,28 @@ export interface PopoverConfirmProps extends Omit<PopoverProps, 'type'> {
    * @cn 标题
    */
   title?: React.ReactNode;
+  /**
+   * @en Custom footer. When it is a function, it receives the default ok / cancel buttons and the close method, and the return value is rendered as the footer
+   * @cn 自定义底部内容。为函数时，参数为默认的确定按钮 ok、取消按钮 cancel 以及关闭方法 close，返回值作为底部内容渲染
+   * @version 3.10.5
+   */
+  footer?: React.ReactNode | ((info: PopoverConfirmFooterRenderInfo) => React.ReactNode);
+}
+
+export interface PopoverConfirmFooterRenderInfo {
+  /**
+   * @en default ok button
+   * @cn 默认的确定按钮
+   */
+  ok: React.ReactNode;
+  /**
+   * @en default cancel button
+   * @cn 默认的取消按钮
+   */
+  cancel: React.ReactNode;
+  /**
+   * @en close the popover
+   * @cn 关闭弹出层
+   */
+  close: () => void;
 }

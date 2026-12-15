@@ -236,6 +236,50 @@ describe('Popover[OnCancel/OnOk]', () => {
       getPopoverStatus(false);
     });
   });
+  test('should render custom footer when footer is a function', async () => {
+    const okFn = jest.fn();
+    const { container } = render(
+      <Button>
+        <Popover.Confirm
+          onOk={okFn}
+          text={{ ok: 'ok', cancel: 'cancel' }}
+          footer={({ ok, cancel, close }) => [
+            <Button key='later' onClick={close}>
+              later
+            </Button>,
+            ok,
+            cancel,
+          ]}
+        >
+          Are you sure delete ?
+        </Popover.Confirm>
+        Delete
+      </Button>,
+    );
+    fireEvent.click(container.querySelector('button')!);
+    await waitFor(async () => {
+      await delay(200);
+    });
+    const buttons = getPopoverContent()
+      .querySelector(popoverFooterClassName)!
+      .querySelectorAll('button');
+    expect(Array.from(buttons).map((b) => b.textContent)).toEqual(['later', 'ok', 'cancel']);
+    fireEvent.click(buttons[1]);
+    expect(okFn.mock.calls.length).toBe(1);
+  });
+  test('should not render footer when footer is null', async () => {
+    const { container } = render(
+      <Button>
+        <Popover.Confirm footer={null}>Are you sure delete ?</Popover.Confirm>
+        Delete
+      </Button>,
+    );
+    fireEvent.click(container.querySelector('button')!);
+    await waitFor(async () => {
+      await delay(200);
+    });
+    expect(getPopoverContent().querySelector(popoverFooterClassName)).toBeNull();
+  });
   test('should render when set onVisibleChange', async () => {
     const changeFn = jest.fn();
     const { container } = render(

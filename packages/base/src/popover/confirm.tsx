@@ -54,10 +54,51 @@ const Confirm = (props: PopoverConfirmProps) => {
     icon = true,
     jssStyle,
     title,
+    footer,
     ...other
   } = props;
 
   const popoverStyle = jssStyle?.popover?.();
+
+  const renderFooter = (close: () => void) => {
+    const cancelButton = (
+      <Button
+        key='cancel'
+        jssStyle={jssStyle}
+        loading={cancel}
+        mode={'outline'}
+        size='small'
+        onClick={() => {
+          handleCancel(close);
+        }}
+      >
+        {getLocale(locale, 'cancel', text)}
+      </Button>
+    );
+    const okButton = (
+      <Button
+        key='ok'
+        jssStyle={jssStyle}
+        loading={ok}
+        size='small'
+        type={okType}
+        onClick={() => {
+          handleOk(close);
+        }}
+      >
+        {getLocale(locale, 'ok', text)}
+      </Button>
+    );
+    let content: React.ReactNode = [cancelButton, okButton];
+    if (typeof footer === 'function') {
+      content = footer({ ok: okButton, cancel: cancelButton, close });
+    } else if (footer !== undefined) {
+      content = footer;
+    }
+    if (content === null || content === false) return null;
+    return <div className={popoverStyle?.footer}>{content}</div>;
+  };
+
   return (
     <Popover {...other} trigger='click' jssStyle={jssStyle}>
       {(close) => (
@@ -74,30 +115,7 @@ const Confirm = (props: PopoverConfirmProps) => {
             {children}
           </Alert>
 
-          <div className={popoverStyle?.footer}>
-            <Button
-              jssStyle={jssStyle}
-              loading={cancel}
-              mode={'outline'}
-              size='small'
-              onClick={() => {
-                handleCancel(close);
-              }}
-            >
-              {getLocale(locale, 'cancel', text)}
-            </Button>
-            <Button
-              jssStyle={jssStyle}
-              loading={ok}
-              size='small'
-              type={okType}
-              onClick={() => {
-                handleOk(close);
-              }}
-            >
-              {getLocale(locale, 'ok', text)}
-            </Button>
-          </div>
+          {renderFooter(close)}
         </div>
       )}
     </Popover>
