@@ -48,7 +48,7 @@ const App: React.FC = () => (
       defaultValue='grid'
       renderItem={(d) => (
         <Tooltip tip={d.label} position='top'>
-          <span style={{ display: 'inline-flex' }}>{d.icon}</span>
+          <span style={{ display: 'flex', alignItems: 'center', height: 'calc(1em + 8px)' }}>{d.icon}</span>
         </Tooltip>
       )}
     />
