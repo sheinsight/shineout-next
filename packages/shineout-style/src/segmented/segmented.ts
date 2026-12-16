@@ -19,15 +19,23 @@ const segmentedStyle: JsStyles<keyof SegmentedClasses> = {
   wrapperSmall: {
     padding: token.segmentedSmallPadding,
     fontSize: token.segmentedSmallFontSize,
+    borderRadius: token.segmentedSmallBorderRadius,
     '& $item': {
       padding: `${token.segmentedSmallItemPaddingY} ${token.segmentedSmallItemPaddingX}`,
+    },
+    '& $thumb, & $item': {
+      borderRadius: token.segmentedSmallBorderRadius,
     },
   },
   wrapperLarge: {
     padding: token.segmentedLargePadding,
     fontSize: token.segmentedLargeFontSize,
+    borderRadius: token.segmentedLargeBorderRadius,
     '& $item': {
       padding: `${token.segmentedLargeItemPaddingY} ${token.segmentedLargeItemPaddingX}`,
+    },
+    '& $thumb, & $item': {
+      borderRadius: token.segmentedLargeBorderRadius,
     },
   },
   wrapperBlock: {

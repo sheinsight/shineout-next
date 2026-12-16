@@ -24,10 +24,12 @@ const segmentedTokens: SegmentedTokens = {
   segmentedDisabledFontColor: 'Neutral-text-2',
   segmentedSmallFontSize: 'Font-12',
   segmentedSmallPadding: 'Spacing-2',
+  segmentedSmallBorderRadius: 'Radius-default',
   segmentedSmallItemPaddingX: 'Spacing-8',
   segmentedSmallItemPaddingY: 'Spacing-0',
   segmentedLargeFontSize: 'Font-16',
   segmentedLargePadding: 'Spacing-4',
+  segmentedLargeBorderRadius: 'Radius-default',
   segmentedLargeItemPaddingX: 'Spacing-16',
   segmentedLargeItemPaddingY: 'Spacing-4',
 };
