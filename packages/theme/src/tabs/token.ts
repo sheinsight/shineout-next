@@ -132,7 +132,12 @@ const tabsTokenExtraValue = {
   arrow: { font: { color: 'Neutral-text-4', size: 'Font-14' } },
   badge: { margin: 'Spacing-0' },
   small: {
-    tab: { padding: { x: 'Spacing-10', y: 'Spacing-5' }, font: { size: 'Font-12' } },
+    tab: {
+      padding: { x: 'Spacing-10', y: 'Spacing-5' },
+      font: { size: 'Font-12' },
+      border: { radius: 'Radius-default' },
+      inner: { border: { radius: 'Radius-default' } },
+    },
     line: {
       padding: { x: 'Spacing-4', top: 'Spacing-4', bottom: 'Spacing-4' },
       inner: { padding: { x: 'Spacing-6', y: 'Spacing-2' } },
@@ -159,7 +164,12 @@ const tabsTokenExtraValue = {
     },
   },
   large: {
-    tab: { padding: { x: 'Spacing-20', y: 'Spacing-12' }, font: { size: 'Font-16' } },
+    tab: {
+      padding: { x: 'Spacing-20', y: 'Spacing-12' },
+      font: { size: 'Font-16' },
+      border: { radius: 'Radius-default' },
+      inner: { border: { radius: 'Radius-default' } },
+    },
     line: {
       padding: { x: 'Spacing-12', top: 'Spacing-8', bottom: 'Spacing-8' },
       inner: { padding: { x: 'Spacing-12', y: 'Spacing-6' } },

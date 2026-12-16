@@ -508,6 +508,18 @@ export interface TabsTokens {
   tabsSmallTabFontSize: string;
   /**
    * @type {string}
+   * @token Radius-default
+   * @description 标签页小尺寸页签边框圆角
+   */
+  tabsSmallTabBorderRadius: string;
+  /**
+   * @type {string}
+   * @token Radius-default
+   * @description 标签页小尺寸页签内部容器的边框圆角
+   */
+  tabsSmallTabInnerBorderRadius: string;
+  /**
+   * @type {string}
    * @token Spacing-4
    * @description 标签页小尺寸长线条模式内边距（水平方向）
    */
@@ -656,6 +668,18 @@ export interface TabsTokens {
    * @description 标签页大尺寸页签字体字号
    */
   tabsLargeTabFontSize: string;
+  /**
+   * @type {string}
+   * @token Radius-default
+   * @description 标签页大尺寸页签边框圆角
+   */
+  tabsLargeTabBorderRadius: string;
+  /**
+   * @type {string}
+   * @token Radius-default
+   * @description 标签页大尺寸页签内部容器的边框圆角
+   */
+  tabsLargeTabInnerBorderRadius: string;
   /**
    * @type {string}
    * @token Spacing-12

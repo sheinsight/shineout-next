@@ -10,6 +10,12 @@ import { JsStyles } from '../jss-style';
 // 如果用户把整套组件 token 显式传给 setToken，变量会带上默认值，回退不再生效（与按钮、输入框的处理一致）。
 const tabInnerBorderRadius = `var(${getTokenName('tabsTabInnerBorderRadius')}, ${Token.tabsTabBorderRadius})`;
 
+// 尺寸圆角同理：未单独配置 small / large 圆角时回退到默认尺寸的圆角，老用户配置的圆角在各尺寸下依旧生效。
+const smallTabBorderRadius = `var(${getTokenName('tabsSmallTabBorderRadius')}, ${Token.tabsTabBorderRadius})`;
+const smallTabInnerBorderRadius = `var(${getTokenName('tabsSmallTabInnerBorderRadius')}, ${tabInnerBorderRadius})`;
+const largeTabBorderRadius = `var(${getTokenName('tabsLargeTabBorderRadius')}, ${Token.tabsTabBorderRadius})`;
+const largeTabInnerBorderRadius = `var(${getTokenName('tabsLargeTabInnerBorderRadius')}, ${tabInnerBorderRadius})`;
+
 interface AfterOptions {
   top?: number | string;
   bottom?: number | string;
@@ -54,15 +60,6 @@ const getHeaderPositionStyle = (
 const getCardStyle = () => {
   return {
     '&[data-soui-position^="left-"][data-soui-shape="card"]': {
-      '& $tab,& $next,& $prev': {
-        '&[dir=ltr]': {
-          borderRadius: `${Token.tabsTabBorderRadius} 0 0 ${Token.tabsTabBorderRadius}`,
-        },
-        '&[dir=rtl]': {
-          borderRadius: `0 ${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius} 0`,
-        },
-      },
-
       '&[dir=ltr]': {
         '& $hr': { right: 0, height: '100%', width: 1 },
         ...active({ top: 0, bottom: 0, right: -1, width: 1, background: Token.tabsCardCheckedBackgroundColor }),
@@ -74,14 +71,6 @@ const getCardStyle = () => {
       },
     },
     '&[data-soui-position^="right-"][data-soui-shape="card"]': {
-      '& $tab,& $next,& $prev': {
-        '&[dir=ltr]': {
-          borderRadius: `0 ${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius} 0`,
-        },
-        '&[dir=rtl]': {
-          borderRadius: `${Token.tabsTabBorderRadius} 0 0 ${Token.tabsTabBorderRadius}`,
-        },
-      },
       '&[dir=ltr]': {
         '& $hr': { left: 0, height: '100%', width: 1 },
         ...active({ top: 0, bottom: 0, left: -1, width: 1, background: Token.tabsCardCheckedBackgroundColor }),
@@ -93,18 +82,46 @@ const getCardStyle = () => {
       },
     },
     '&[data-soui-position^="top-"][data-soui-shape="card"]': {
-      '& $tab,& $next,& $prev': {
-        borderRadius: `${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius} 0 0`,
-      },
       '& $hr': { bottom: 0, height: 1, width: '100%' },
       ...active({ bottom: -1, left: 0, right: 0, height: 1, background: Token.tabsCardCheckedBackgroundColor }),
     },
     '&[data-soui-position^="bottom-"][data-soui-shape="card"]': {
-      '& $tab,& $next,& $prev': {
-        borderRadius: `0 0 ${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius}`,
-      },
       '& $hr': { top: 0, height: 1, width: '100%' },
       ...active({ top: -1, left: 0, right: 0, height: 1, background: Token.tabsCardCheckedBackgroundColor }),
+    },
+  };
+};
+
+// card / fill 页签的圆角，作用于 headerWrapper，按尺寸传入不同的圆角
+const getTabRadiusStyle = (radius: string) => {
+  const start = `${radius} 0 0 ${radius}`;
+  const end = `0 ${radius} ${radius} 0`;
+  return {
+    '&[data-soui-position^="left-"][data-soui-shape="card"] $tab,&[data-soui-position^="left-"][data-soui-shape="card"] $next,&[data-soui-position^="left-"][data-soui-shape="card"] $prev':
+      {
+        '&[dir=ltr]': { borderRadius: start },
+        '&[dir=rtl]': { borderRadius: end },
+      },
+    '&[data-soui-position^="right-"][data-soui-shape="card"] $tab,&[data-soui-position^="right-"][data-soui-shape="card"] $next,&[data-soui-position^="right-"][data-soui-shape="card"] $prev':
+      {
+        '&[dir=ltr]': { borderRadius: end },
+        '&[dir=rtl]': { borderRadius: start },
+      },
+    '&[data-soui-position^="top-"][data-soui-shape="card"] $tab,&[data-soui-position^="top-"][data-soui-shape="card"] $next,&[data-soui-position^="top-"][data-soui-shape="card"] $prev':
+      {
+        borderRadius: `${radius} ${radius} 0 0`,
+      },
+    '&[data-soui-position^="bottom-"][data-soui-shape="card"] $tab,&[data-soui-position^="bottom-"][data-soui-shape="card"] $next,&[data-soui-position^="bottom-"][data-soui-shape="card"] $prev':
+      {
+        borderRadius: `0 0 ${radius} ${radius}`,
+      },
+    '&[data-soui-shape="fill"] $header $tab:first-child': {
+      '&[dir=ltr]': { borderRadius: start },
+      '&[dir=rtl]': { borderRadius: end },
+    },
+    '&[data-soui-shape="fill"] $header $tab:last-child': {
+      '&[dir=ltr]': { borderRadius: end },
+      '&[dir=rtl]': { borderRadius: start },
     },
   };
 };
@@ -199,21 +216,9 @@ const getHeaderStyle = () => {
         padding: `${Token.tabsFillPaddingY} 0`,
       },
       '& $tab:first-child': {
-        '&[dir=ltr]': {
-          borderRadius: `${Token.tabsTabBorderRadius} 0 0 ${Token.tabsTabBorderRadius}`,
-        },
-        '&[dir=rtl]': {
-          borderRadius: `0 ${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius} 0`,
-        },
         paddingLeft: Token.tabsFillPaddingX,
       },
       '& $tab:last-child': {
-        '&[dir=rtl]': {
-          borderRadius: `${Token.tabsTabBorderRadius} 0 0 ${Token.tabsTabBorderRadius}`,
-        },
-        '&[dir=ltr]': {
-          borderRadius: `0 ${Token.tabsTabBorderRadius} ${Token.tabsTabBorderRadius} 0`,
-        },
         paddingRight: Token.tabsFillPaddingX,
       },
     },
@@ -467,6 +472,7 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
     ...getFillStyle(),
     ...getButtonStyle(),
     ...getHeaderStyle(),
+    ...getTabRadiusStyle(Token.tabsTabBorderRadius),
   },
   headerScroll: {
     transition: 'all .2s cubic-bezier(.34,.69,.1,1)',
@@ -750,6 +756,7 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       },
     },
     '& $lineInner': {
+      borderRadius: smallTabInnerBorderRadius,
       padding: `${Token.tabsSmallLineInnerPaddingY} ${Token.tabsSmallLineInnerPaddingX}`,
     },
     // dash
@@ -772,8 +779,10 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       },
     },
     '& $fillInner': {
+      borderRadius: smallTabInnerBorderRadius,
       padding: `${Token.tabsSmallFillInnerPaddingY} ${Token.tabsSmallFillInnerPaddingX}`,
     },
+    '& $headerWrapper': getTabRadiusStyle(smallTabBorderRadius),
   },
   large: {
     '& $tab': {
@@ -796,6 +805,7 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       },
     },
     '& $lineInner': {
+      borderRadius: largeTabInnerBorderRadius,
       padding: `${Token.tabsLargeLineInnerPaddingY} ${Token.tabsLargeLineInnerPaddingX}`,
     },
     // dash
@@ -818,8 +828,10 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       },
     },
     '& $fillInner': {
+      borderRadius: largeTabInnerBorderRadius,
       padding: `${Token.tabsLargeFillInnerPaddingY} ${Token.tabsLargeFillInnerPaddingX}`,
     },
+    '& $headerWrapper': getTabRadiusStyle(largeTabBorderRadius),
   },
 };
 

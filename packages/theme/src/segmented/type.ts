@@ -124,6 +124,12 @@ export interface SegmentedTokens {
   segmentedSmallPadding: string;
   /**
    * @type {string}
+   * @token Radius-default
+   * @description 分段控制器小尺寸边框圆角
+   */
+  segmentedSmallBorderRadius: string;
+  /**
+   * @type {string}
    * @token Spacing-8
    * @description 分段控制器小尺寸选项内边距（水平方向）
    */
@@ -146,6 +152,12 @@ export interface SegmentedTokens {
    * @description 分段控制器大尺寸内边距
    */
   segmentedLargePadding: string;
+  /**
+   * @type {string}
+   * @token Radius-default
+   * @description 分段控制器大尺寸边框圆角
+   */
+  segmentedLargeBorderRadius: string;
   /**
    * @type {string}
    * @token Spacing-16

@@ -1,3 +1,8 @@
+## 3.10.5-beta.9
+2026-12-16
+### 🆕 Feature
+- `Tabs` 新增 `small`、`large` 尺寸的页签圆角和页签内部容器圆角配置，可按尺寸单独定制圆角 ([#1838](https://github.com/sheinsight/shineout-next/pull/1838))
+
 ## 3.10.5-beta.8
 2026-12-14
 ### 💅 Style
