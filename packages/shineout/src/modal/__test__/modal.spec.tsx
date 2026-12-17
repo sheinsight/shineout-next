@@ -696,6 +696,58 @@ describe('Modal[Confirm]', () => {
       expect(tableButtons[1]).toHaveFocus();
     }, 300);
   });
+  test('should render custom footer when footer is a function', () => {
+    const okFn = jest.fn();
+    const extraFn = jest.fn();
+    const confirm = () => {
+      Modal.confirm({
+        title: 'custom footer',
+        content: 'this is a content',
+        text: { ok: 'ok', cancel: 'cancel' },
+        onOk: okFn,
+        footer: ({ ok, cancel, close }) => [
+          <Button
+            key='extra'
+            onClick={() => {
+              extraFn();
+              close();
+            }}
+          >
+            extra
+          </Button>,
+          ok,
+          cancel,
+        ],
+      });
+    };
+    const { container } = render(<Button onClick={confirm} />);
+    fireEvent.click(container.querySelector('button')!);
+    const modalWrappers = document.querySelectorAll(wrapper);
+    const modalWrapper = modalWrappers[modalWrappers.length - 1];
+    const footerButtons = modalWrapper.querySelector(footer)!.querySelectorAll('button');
+    expect(footerButtons.length).toBe(3);
+    expect(Array.from(footerButtons).map((b) => b.textContent)).toEqual(['extra', 'ok', 'cancel']);
+    fireEvent.click(footerButtons[1]);
+    expect(okFn.mock.calls.length).toBe(1);
+    fireEvent.click(footerButtons[0]);
+    expect(extraFn.mock.calls.length).toBe(1);
+  });
+  test('should render custom footer node for info method', () => {
+    const show = () => {
+      Modal.info({
+        title: 'custom footer node',
+        content: 'this is a content',
+        footer: <span className='custom-footer'>custom</span>,
+      });
+    };
+    const { container } = render(<Button onClick={show} />);
+    fireEvent.click(container.querySelector('button')!);
+    const modalWrappers = document.querySelectorAll(wrapper);
+    const modalWrapper = modalWrappers[modalWrappers.length - 1];
+    const footerEl = modalWrapper.querySelector(footer)!;
+    expect(footerEl.querySelector('.custom-footer')).toBeInTheDocument();
+    expect(footerEl.querySelectorAll('button').length).toBe(0);
+  });
 });
 describe('Modal[Function(Type)]', () => {
   const types = ['success', 'info', 'error', 'warn'];
@@ -723,6 +775,73 @@ describe('Modal[Function(Type)]', () => {
     classTest(modalHeaderIcon!, headerIcon);
     classTest(document.querySelector(body)!, bodyWithIcon);
     fireEvent.click(document.querySelector(mask)!);
+  });
+});
+
+describe('Modal[Icon]', () => {
+  const getLastModal = () => {
+    const modalWrappers = document.querySelectorAll(wrapper);
+    return modalWrappers[modalWrappers.length - 1];
+  };
+  test('should render custom icon in component mode', () => {
+    render(
+      <Modal visible title='title' icon={<i className='custom-icon' />}>
+        content
+      </Modal>,
+    );
+    const modal = getLastModal();
+    const iconEl = modal.querySelector(`.${headerIcon}`)!;
+    expect(iconEl).toBeInTheDocument();
+    expect(iconEl.querySelector('.custom-icon')).toBeInTheDocument();
+    classTest(modal.querySelector(body)!, bodyWithIcon);
+  });
+  test('should render custom icon over type icon', () => {
+    render(
+      <Modal visible type='success' title='title' icon={<i className='custom-icon' />}>
+        content
+      </Modal>,
+    );
+    const modal = getLastModal();
+    expect(modal.querySelector('.custom-icon')).toBeInTheDocument();
+    expect(modal.querySelector(successIcon)).toBeNull();
+  });
+  test('should hide icon when icon is false', () => {
+    render(
+      <Modal visible type='success' title='title' icon={false}>
+        content
+      </Modal>,
+    );
+    const modal = getLastModal();
+    expect(modal.querySelector(`.${headerIcon}`)).toBeNull();
+    classTest(modal.querySelector(body)!, bodyWithIcon, false);
+  });
+  test('should render custom icon in confirm method', () => {
+    const confirm = () => {
+      Modal.confirm({
+        title: 'custom icon',
+        content: 'content',
+        icon: <i className='custom-confirm-icon' />,
+      });
+    };
+    const { container } = render(<Button onClick={confirm} />);
+    fireEvent.click(container.querySelector('button')!);
+    const modal = getLastModal();
+    expect(modal.querySelector('.custom-confirm-icon')).toBeInTheDocument();
+    expect(modal.querySelector(confirmIcon)).toBeNull();
+  });
+  test('should hide icon in confirm method when icon is false', () => {
+    const confirm = () => {
+      Modal.confirm({
+        title: 'no icon',
+        content: 'content',
+        icon: false,
+      });
+    };
+    const { container } = render(<Button onClick={confirm} />);
+    fireEvent.click(container.querySelector('button')!);
+    const modal = getLastModal();
+    expect(modal.querySelector(`.${headerIcon}`)).toBeNull();
+    expect(modal.querySelector(confirmIcon)).toBeNull();
   });
 });
 

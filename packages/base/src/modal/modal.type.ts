@@ -261,6 +261,13 @@ export interface ModalProps extends Pick<CommonType, 'className' | 'style'> {
   type?: 'success' | 'info' | 'warning' | 'error';
 
   /**
+   * @en Title icon. When it is true or not set, the status icon is displayed according to type; false hides the icon; pass a ReactNode to display a custom icon
+   * @cn 标题图标。为 true 或不设置时根据 type 显示状态图标；为 false 时不显示图标；传入 ReactNode 时显示自定义图标
+   * @version 3.10.5
+   */
+  icon?: React.ReactNode | boolean;
+
+  /**
    * @en toggle zoom animation
    * @cn 是否开启 zoom 动画效果
    * @default false

@@ -1,3 +1,8 @@
+## 3.10.5-beta.10
+2026-12-17
+### 🆕 Feature
+- `Popover.Confirm` 新增 `footer` 属性，支持自定义底部内容，传入函数时可获取默认的确定、取消按钮及关闭方法 ([#1837](https://github.com/sheinsight/shineout-next/pull/1837))
+
 ## 3.10.4-beta.7
 2026-11-25
 ### 🆕 Feature

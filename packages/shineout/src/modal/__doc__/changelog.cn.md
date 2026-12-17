@@ -1,3 +1,9 @@
+## 3.10.5-beta.10
+2026-12-17
+### 🆕 Feature
+- `Modal` 方法调用（`confirm`、`info` 等）的 `footer` 支持传入函数，可获取默认的确定、取消按钮及关闭方法，用于自定义底部内容 ([#1837](https://github.com/sheinsight/shineout-next/pull/1837))
+- `Modal` 新增 `icon` 属性，支持自定义标题图标，设置为 `false` 时隐藏图标 ([#1837](https://github.com/sheinsight/shineout-next/pull/1837))
+
 ## 3.10.5-beta.7
 2026-12-14
 ### 🆕 Feature

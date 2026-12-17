@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { util } from '@sheinx/hooks';
 import ModalContent from './modal-content';
 import Button from '../button/button';
@@ -124,8 +124,13 @@ const method =
     const cancel = (
       <BtnCancel {...btnOptions} autoFocus={options.autoFocusButton === 'cancel'} key='cancel' />
     );
-    const footer =
-      type === 'confirm' ? [cancel, ok] : options.footer !== undefined ? options.footer : [ok];
+    const defaultFooter = type === 'confirm' ? [cancel, ok] : [ok];
+    let footer: React.ReactNode = defaultFooter;
+    if (typeof options.footer === 'function') {
+      footer = options.footer({ ok, cancel, close: destroyModal });
+    } else if (options.footer !== undefined) {
+      footer = options.footer;
+    }
     const Content = (
       <ModalContent
         {...options}
