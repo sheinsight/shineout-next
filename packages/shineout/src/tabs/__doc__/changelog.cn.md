@@ -1,3 +1,10 @@
+## 3.10.5-beta.11
+2026-12-17
+### 🐞 BugFix
+- 修复 `Tabs` 页签过多出现滚动箭头时，`small` 尺寸以及 `fill`、`button` 形态的页签栏被撑高的问题 ([#1840](https://github.com/sheinsight/shineout-next/pull/1840))
+### 💅 Style
+- `Tabs` 滚动箭头、折叠按钮的图标和悬停背景大小随 `size` 变化，新增 `small`、`large` 尺寸的箭头图标大小配置 ([#1840](https://github.com/sheinsight/shineout-next/pull/1840))
+
 ## 3.10.5-beta.9
 2026-12-16
 ### 🆕 Feature

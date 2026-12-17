@@ -26,6 +26,20 @@ interface AfterOptions {
   background?: string;
 }
 
+// 箭头与折叠按钮的图标大小、悬停圆底随尺寸变化
+const getArrowSizeStyle = (fontSize: string) => {
+  const circleSize = `calc(${fontSize} + 8px)`;
+  return {
+    '& $headerWrapper $prev svg, & $headerWrapper $next svg, & $collapsible svg': {
+      width: fontSize,
+    },
+    '& $iconInner, & $collapsible:after': {
+      width: circleSize,
+      height: circleSize,
+    },
+  };
+};
+
 const active = (options: AfterOptions) => {
   return {
     '& [data-soui-state="active"]$tab': {
@@ -314,9 +328,13 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       '& $prev': {
         marginRight: Token.tabsNearlyMargin,
       },
+      // 箭头高度跟随页签栏，不再由上下内边距撑开，避免小尺寸下出现箭头时整行被撑高
       '& $next,& $prev': {
         lineHeight: 0,
-        padding: `${Token.tabsActionHorizontalPaddingY} ${Token.tabsActionHorizontalPaddingX}`,
+        alignSelf: 'stretch',
+        display: 'flex',
+        alignItems: 'center',
+        padding: `0 ${Token.tabsActionHorizontalPaddingX}`,
       },
       '& $headerScroll': { display: 'inline-flex' },
       '&[data-soui-position^="top-left"]': {
@@ -709,14 +727,15 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       transform: 'rotate(-90deg)',
       transition: 'transform .2s',
     },
-    // after
+    // 悬停圆底与箭头的 iconInner 一致：图标大小 + 8px，居中显示，随尺寸变化
     '&:after': {
       position: 'absolute',
       content: '""',
-      left: 3,
-      top: 3,
-      width: 22,
-      height: 22,
+      left: '50%',
+      top: '50%',
+      transform: 'translate(-50%, -50%)',
+      width: `calc(${Token.tabsArrowFontSize} + 8px)`,
+      height: `calc(${Token.tabsArrowFontSize} + 8px)`,
       background: 'transparent',
       borderRadius: '50%',
       zIndex: -1,
@@ -783,6 +802,7 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       padding: `${Token.tabsSmallFillInnerPaddingY} ${Token.tabsSmallFillInnerPaddingX}`,
     },
     '& $headerWrapper': getTabRadiusStyle(smallTabBorderRadius),
+    ...getArrowSizeStyle(Token.tabsSmallArrowFontSize),
   },
   large: {
     '& $tab': {
@@ -832,6 +852,7 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
       padding: `${Token.tabsLargeFillInnerPaddingY} ${Token.tabsLargeFillInnerPaddingX}`,
     },
     '& $headerWrapper': getTabRadiusStyle(largeTabBorderRadius),
+    ...getArrowSizeStyle(Token.tabsLargeArrowFontSize),
   },
 };
 

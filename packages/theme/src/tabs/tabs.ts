@@ -112,6 +112,7 @@ const tabsTokens: TabsTokens = {
   tabsSmallCardCheckedFontSize: 'Font-12',
   tabsSmallDashFontSize: 'Font-12',
   tabsSmallDashActiveFontSize: 'Font-12',
+  tabsSmallArrowFontSize: 'Font-12',
   tabsLargeTabPaddingX: 'Spacing-20',
   tabsLargeTabPaddingY: 'Spacing-12',
   tabsLargeTabFontSize: 'Font-16',
@@ -139,6 +140,7 @@ const tabsTokens: TabsTokens = {
   tabsLargeCardCheckedFontSize: 'Font-16',
   tabsLargeDashFontSize: 'Font-16',
   tabsLargeDashActiveFontSize: 'Font-16',
+  tabsLargeArrowFontSize: 'Font-16',
 };
 
 export default tabsTokens;
