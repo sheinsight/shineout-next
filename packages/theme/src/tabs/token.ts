@@ -162,6 +162,7 @@ const tabsTokenExtraValue = {
       font: { size: 'Font-12' },
       active: { font: { size: 'Font-12' } },
     },
+    arrow: { font: { size: 'Font-12' } },
   },
   large: {
     tab: {
@@ -194,6 +195,7 @@ const tabsTokenExtraValue = {
       font: { size: 'Font-16' },
       active: { font: { size: 'Font-16' } },
     },
+    arrow: { font: { size: 'Font-16' } },
   },
 };
 

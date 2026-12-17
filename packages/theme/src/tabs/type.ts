@@ -652,6 +652,12 @@ export interface TabsTokens {
   tabsSmallDashActiveFontSize: string;
   /**
    * @type {string}
+   * @token Font-12
+   * @description 标签页小尺寸箭头icon字体字号
+   */
+  tabsSmallArrowFontSize: string;
+  /**
+   * @type {string}
    * @token Spacing-20
    * @description 标签页大尺寸页签内边距（水平方向）
    */
@@ -812,4 +818,10 @@ export interface TabsTokens {
    * @description 标签页大尺寸undefined鼠标点击时的字体字号
    */
   tabsLargeDashActiveFontSize: string;
+  /**
+   * @type {string}
+   * @token Font-16
+   * @description 标签页大尺寸箭头icon字体字号
+   */
+  tabsLargeArrowFontSize: string;
 }
