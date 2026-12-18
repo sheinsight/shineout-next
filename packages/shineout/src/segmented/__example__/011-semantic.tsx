@@ -14,9 +14,10 @@ export default () => (
     keygen
     data={['Daily', 'Weekly', 'Monthly']}
     defaultValue='Weekly'
+    shape="round"
     styles={{
-      root: { background: '#eef2ff', borderRadius: 20 },
-      thumb: { background: '#c7d2fe', borderRadius: 20 },
+      root: { background: '#eef2ff' },
+      thumb: { background: '#c7d2fe' },
       item: { padding: '4px 20px' },
       label: { letterSpacing: 1 },
     }}
