@@ -1,6 +1,7 @@
 ---
 name: InputNumber
 group: Form
+version: 3.10.4
 ---
 
 # Title
