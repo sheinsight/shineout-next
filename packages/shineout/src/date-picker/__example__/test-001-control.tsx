@@ -1,8 +1,8 @@
 /**
  * cn - 完全受控
- *    -- value onChange
+ *    -- `value` `onChange`
  * en - controlled
- *    -- value onChange
+ *    -- `value` `onChange`
  */
 import React from 'react';
 import { DatePicker } from 'shineout';

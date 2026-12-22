@@ -4,8 +4,8 @@
  * en - Remote Multi-language
  *    -- Test getting multi-language data from remote
  */
-import React, { useEffect } from 'react';
-import { Radio, DatePicker, setLocale } from 'shineout';
+import React from 'react';
+import { Radio, DatePicker, Button, setLocale } from 'shineout';
 
 function  transData(data) {
   // 拍平数据
@@ -114,19 +114,26 @@ getLocale = function (lan: string, {version = 'latest', timeout= 5000, project =
 
 const App: React.FC = () => {
   const [lang, setLang] = React.useState('CN')
+  const [loading, setLoading] = React.useState(false)
 
-  useEffect(()=>{
+  // setLocale 是全局生效的，只在点击按钮后才触发，避免影响其他示例
+  const handleLoad = () => {
+    setLoading(true)
     getLocale(lang, {project: 'shineout-next'}).then((res)=>{
       console.log('remote locale: >>', res)
-      setLocale(res)
+      setLocale(res as any)
+    }).catch((e) => {
+      console.error(e)
+    }).finally(() => {
+      setLoading(false)
     })
-  }, [lang])
-
+  }
 
   return <div>
     <Radio.Group keygen data={['CN', 'US']} value={lang} onChange={(v) => setLang(v)}>
 
     </Radio.Group>
+    <Button loading={loading} onClick={handleLoad}>加载远程多语言</Button>
     <DatePicker showSelNow range onChange={(v) => console.log(v)} />
   </div>
 };

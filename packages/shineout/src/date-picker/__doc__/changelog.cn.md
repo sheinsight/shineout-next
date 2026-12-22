@@ -1,3 +1,8 @@
+## 3.10.5-beta.12
+2026-12-22
+### 🐞 BugFix
+- 修复 `DatePicker` 在 `type="week"` 且周一为一周起始时，面板侧边周序号与输入框结果不一致的问题，如 ISO 跨年周显示为 2026 年第 53 周，而面板侧边显示为 1 ([#1843](https://github.com/sheinsight/shineout-next/pull/1843))
+
 ## 3.10.0-beta.7
 2026-07-27
 ### 🐞 BugFix

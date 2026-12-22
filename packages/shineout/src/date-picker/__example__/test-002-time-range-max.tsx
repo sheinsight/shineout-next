@@ -1,6 +1,6 @@
 /**
  * cn - timepicker range max
- *    -- timepicker max 和 range 一起使用导致禁用逻辑错误
+ *    -- timepicker `max` 和 `range` 一起使用导致禁用逻辑错误
  */
 import React from 'react';
 import { DatePicker } from 'shineout';

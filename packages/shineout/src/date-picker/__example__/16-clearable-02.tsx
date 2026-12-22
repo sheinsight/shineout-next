@@ -2,7 +2,7 @@
  * cn -
  *    -- 在清空值时抛出抛出 undefined
  * en -
- *    -- onChange get undefined while clear value
+ *    -- `onChange` get undefined while clear value
  */
 import React, { useState } from 'react';
 import { DatePicker, Input, TYPE } from 'shineout';

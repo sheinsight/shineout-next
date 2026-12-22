@@ -1,8 +1,8 @@
 /**
  * cn - 边框样式
- *    -- 设置 status 属性可以改变边框样式
+ *    -- 设置 `status` 属性可以改变边框样式
  * en - Border style
- *    -- Set the status property to change the border style
+ *    -- Set the `status` property to change the border style
  */
 import React from 'react';
 import { DatePicker } from 'shineout';

@@ -1,8 +1,8 @@
 /**
  * cn - 时区
- *    -- 设置 timeZone
+ *    -- 设置 `timeZone`
  * en - timeZone
- *    -- set timeZone
+ *    -- set `timeZone`
  */
 import React, { useState } from 'react';
 import { DatePicker, Select } from 'shineout';

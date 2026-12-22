@@ -1,11 +1,11 @@
 /**
  * cn - 格式化
- *    -- 传入值可为 日期对象，时间戳，字符串，通过format 属性可以定义返回值的格式.
- *    -- 支持通过 formatResult 属性单独格式化值展示格式.
+ *    -- 传入值可为 日期对象，时间戳，字符串，通过 `format` 属性可以定义返回值的格式.
+ *    -- 支持通过 `formatResult` 属性单独格式化值展示格式.
  *    -- 注: 我们使用dayjs格式化
  * en - Format
- *    -- The format attribute defines the format of the return value
- *    -- support formatResult attribute to format the display format separately
+ *    -- The `format` attribute defines the format of the return value
+ *    -- support `formatResult` attribute to format the display format separately
  *    -- tip: we use dayjs format
  */
 import React, { useState } from 'react';
