@@ -132,6 +132,9 @@ function changeDate(date: Date, type: DateMode, num: number, options: DateOption
 
 function getDateInfo(date: Date, type: DateMode, options: DateOptions): number {
   const zd = transDateWithZone(date, options);
+  // 周序号依赖 locale 的 weekStart/yearStart，需与 format 中 'gggg-ww' 使用同一 locale，
+  // 否则面板侧边周序号与输入框结果不一致（如 ISO 周跨年的 2026 第 53 周会显示成 1）
+  if (type === 'week') return (dayjs(zd).locale(getDayJsLocate(options)) as any).week();
   return (dayjs(zd) as any)[type]();
 }
 
