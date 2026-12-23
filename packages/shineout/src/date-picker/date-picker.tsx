@@ -36,7 +36,8 @@ export default <Value extends DatePickerValueType = DatePickerValueType>(
     if (props.defaultValue) {
       const options = {
         timeZone: props.timeZone,
-        weekStartsOn: Number(getLocale(locale, 'startOfWeek')),
+        // 与 base 层保持一致：显式的 startOfWeek 优先，否则使用 locale 的配置
+        weekStartsOn: props.startOfWeek ?? Number(getLocale(locale, 'startOfWeek')),
       }
       const type = props.type || 'date';
       const format = getFormat(props.format, type);
