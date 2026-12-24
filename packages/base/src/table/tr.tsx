@@ -59,6 +59,8 @@ interface TrProps
   handleCellHover: UseTableRowResult['handleCellHover'];
   hoverIndex: UseTableRowResult['hoverIndex'];
   isSelect: boolean;
+  // 合并行吸附：按列下标记录该单元格在虚拟窗口上下还有多少行未渲染
+  rowSpanStickyInfo?: Record<number, { before: number; after: number }>;
   disabled?: boolean;
   scrolling?: boolean;
   rowSelectMergeStartData?: any;
@@ -353,6 +355,9 @@ const Tr = (props: TrProps) => {
             data={data[i].data}
             colSpan={data[i].colSpan}
             rowSpan={data[i].rowSpan}
+            stickyRowSpan={!!props.virtual && !!col.rowSpanSticky && isRowSpanTd}
+            stickyBefore={props.rowSpanStickyInfo?.[i]?.before}
+            stickyAfter={props.rowSpanStickyInfo?.[i]?.after}
             onMouseEnter={
               shouldBindMouseEvent
                 ? () => props.handleCellHover(props.rowIndex, data[i].rowSpan)
@@ -515,6 +520,7 @@ const MEMO_SKIP_KEYS = [
   'handleCellHover',
   'handleExpandClick',
   'row',
+  'rowSpanStickyInfo',
   'hoverIndex',
   'bodyRowSemStyle',
   'bodyCellSemStyle',
@@ -536,6 +542,19 @@ const isSameRowCells = (prev: TrProps['row'], next: TrProps['row']) => {
   });
 };
 
+// 吸附信息每次渲染都是新对象，按内容比较
+const isSameStickyInfo = (prev: TrProps['rowSpanStickyInfo'], next: TrProps['rowSpanStickyInfo']) => {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  const keys = Object.keys(next);
+  if (keys.length !== Object.keys(prev).length) return false;
+  return keys.every((k) => {
+    const a = prev[+k];
+    const b = next[+k];
+    return !!a && a.before === b.before && a.after === b.after;
+  });
+};
+
 const isSameHover = (prev: TrProps, next: TrProps) => {
   if (prev.hoverIndex === next.hoverIndex || !next.hover) return true;
   // 存在跨行单元格时 hover 态取决于后续行，保守处理为需要更新
@@ -550,6 +569,7 @@ const isTrPropsEqual = (prev: TrProps, next: TrProps) => {
     util.shallowEqual(prev, next, { skip: MEMO_SKIP_KEYS }) &&
     (!next.treeColumnsName || prev.treeExpandLevel === next.treeExpandLevel) &&
     isSameRowCells(prev.row, next.row) &&
+    isSameStickyInfo(prev.rowSpanStickyInfo, next.rowSpanStickyInfo) &&
     isSameHover(prev, next) &&
     util.shallowEqual(prev.bodyRowSemStyle, next.bodyRowSemStyle) &&
     util.shallowEqual(prev.bodyCellSemStyle, next.bodyCellSemStyle)

@@ -1,6 +1,11 @@
 import React from 'react';
 import type { TableFormatColumn } from '@sheinx/hooks';
 import { TbodyProps } from './tbody.type';
+import {
+  ROW_SPAN_STICKY_ATTR,
+  ROW_SPAN_STICKY_BEFORE_ATTR,
+  ROW_SPAN_STICKY_AFTER_ATTR,
+} from './row-span-sticky';
 
 interface TdProps extends Pick<TbodyProps, 'virtual'> {
   col: TableFormatColumn<any>;
@@ -16,7 +21,25 @@ interface TdProps extends Pick<TbodyProps, 'virtual'> {
   onClick?: () => void;
   renderContent: (col: TableFormatColumn<any>, data: any[]) => React.ReactNode;
   scrolling?: boolean;
+  // 合并行单元格吸附：内容包一层 wrapper，由 Table 在虚拟滚动时直接修改其 transform
+  stickyRowSpan?: boolean;
+  stickyBefore?: number;
+  stickyAfter?: number;
 }
+
+const stickyHolderStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  // 沿用 td 的内边距，使内容位置与普通单元格一致
+  padding: 'inherit',
+  boxSizing: 'border-box',
+  // 不拦截 td 上的鼠标事件
+  pointerEvents: 'none',
+};
+const stickyContentStyle: React.CSSProperties = { pointerEvents: 'auto' };
 
 export default function Td(props: TdProps): JSX.Element {
   const {
@@ -32,6 +55,8 @@ export default function Td(props: TdProps): JSX.Element {
     renderContent,
   } = props;
 
+  const content = renderContent(props.col, props.data);
+
   return (
     <td
       key={col.key}
@@ -46,7 +71,24 @@ export default function Td(props: TdProps): JSX.Element {
       data-role={role}
       onClick={onClick}
     >
-      {renderContent(props.col, props.data)}
+      {props.stickyRowSpan ? (
+        // 内容脱离文档流：虚拟列表里合并范围内的行会随滚动进出渲染窗口，
+        // 若内容参与布局，高于行高之和时会把剩余行撑高，行高缓存随之反复变化，导致滚动位置回弹
+        <div style={stickyHolderStyle}>
+          <div
+            {...{
+              [ROW_SPAN_STICKY_ATTR]: 'true',
+              [ROW_SPAN_STICKY_BEFORE_ATTR]: props.stickyBefore || 0,
+              [ROW_SPAN_STICKY_AFTER_ATTR]: props.stickyAfter || 0,
+            }}
+            style={stickyContentStyle}
+          >
+            {content}
+          </div>
+        </div>
+      ) : (
+        content
+      )}
     </td>
   );
 }

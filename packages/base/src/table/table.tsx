@@ -34,6 +34,7 @@ import Tfoot from './tfoot';
 import TbodyEmpty from './tbody-empty';
 import { getFixedVarsStyle } from './fixed-style';
 import { useSemantic } from '../common';
+import { updateRowSpanSticky } from './row-span-sticky';
 
 const { devUseWarning } = util;
 
@@ -286,6 +287,24 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     virtualScrollContainer: props.virtualScrollContainer,
     tableRef: tableRef,
     externalStickyHeader: !!props.virtualScrollContainer && !!props.sticky,
+  });
+
+  // 合并行单元格吸附：虚拟列表由 translate 驱动，每次渲染提交后（位置已更新）再校正吸附位移
+  const hasRowSpanSticky =
+    virtual && !props.virtualScrollContainer && columns.some((col) => col.rowSpanSticky);
+  useLayoutEffect(() => {
+    if (!hasRowSpanSticky) return;
+    const scrollEl = scrollRef.current;
+    const tableEl = tbodyRef.current;
+    if (!scrollEl || !tableEl) return;
+    updateRowSpanSticky({
+      scrollEl,
+      tableEl,
+      // sticky 表头渲染在滚动区域之外，不占用可视区域
+      headerHeight: !props.hideHeader && !props.sticky ? theadHeight : 0,
+      footerHeight: props.summary?.length ? tfootHeight : 0,
+      verticalAlign,
+    });
   });
 
   const syncHeaderScroll = usePersistFn((left: number) => {
