@@ -11,38 +11,38 @@ import { Table, Tag, TYPE } from 'shineout';
 
 interface TableRowData {
   id: number;
-  productId: number;
-  productName: string;
+  groupId: number;
+  groupName: string;
   status: string;
-  supplierName: string;
+  relatedName: string;
   // 仅用于演示合并单元格内容比可视区域还高的场景
   remark?: string[];
-  skuName: string;
-  skuCode: string;
+  itemName: string;
+  itemCode: string;
 }
 
 type TableColumnItem = TYPE.Table.ColumnItem<TableRowData>;
 
-// 每个商品的 SKU 数量。第 3 个商品的商品信息带有很长的备注，其合并单元格内容高于表体可视区域
-const skuCounts = [3, 3, 6, 2, 3, 4, 3, 2, 5, 3];
-const sizes = ['XXL', 'XL', 'L', 'M', 'S', 'OXL', 'XS'];
+// 每个分组的明细数量。第 3 个分组的主信息带有很长的备注，其合并单元格内容高于表体可视区域
+const itemCounts = [3, 3, 6, 2, 3, 4, 3, 2, 5, 3];
+const types = ['Type-A', 'Type-B', 'Type-C', 'Type-D', 'Type-E', 'Type-F', 'Type-G'];
 const data: TableRowData[] = [];
-skuCounts.forEach((count, p) => {
+itemCounts.forEach((count, p) => {
   for (let i = 0; i < count; i++) {
     data.push({
       id: data.length + 1,
-      productId: p + 1,
-      productName: `sMM2312284914${3300 + p}`,
-      status: p % 2 === 0 ? '待自营审核' : '已上架',
-      supplierName: `供应商 ${p + 1}`,
+      groupId: p + 1,
+      groupName: `REC-${100 + p}`,
+      status: p % 2 === 0 ? '待处理' : '已完成',
+      relatedName: `名称 ${p + 1}`,
       remark: p === 2 ? Array.from({ length: 16 }, (_, k) => `备注说明 ${k + 1}`) : undefined,
-      skuName: sizes[(p + i) % sizes.length],
-      skuCode: `l821xqrm${p}${i}${(p * 7 + i * 13) % 97}`,
+      itemName: types[(p + i) % types.length],
+      itemCode: `CODE-${p}${i}${(p * 7 + i * 13) % 97}`,
     });
   }
 });
 
-const sameProduct = (a: TableRowData, b: TableRowData) => a.productId === b.productId;
+const sameGroup = (a: TableRowData, b: TableRowData) => a.groupId === b.groupId;
 
 const lineStyle: React.CSSProperties = { lineHeight: '28px' };
 
@@ -63,9 +63,9 @@ const textLines = (lines: TextLine[]) => (
 
 const columns: TableColumnItem[] = [
   {
-    title: '商品信息',
+    title: '主信息',
     width: 340,
-    rowSpan: sameProduct,
+    rowSpan: sameGroup,
     rowSpanSticky: true,
     render: (d) => (
       <div style={{ display: 'flex', gap: 12 }}>
@@ -79,14 +79,14 @@ const columns: TableColumnItem[] = [
           }}
         />
         <div>
-          <a style={lineStyle}>{d.productName}</a>
+          <a style={lineStyle}>{d.groupName}</a>
           {textLines([
-            { label: '商品分类', value: '男士运动套装' },
-            { label: '商品层次', value: '新款未上架' },
-            { label: '质量等级', value: '-' },
-            { label: '店铺', value: 'gy1' },
+            { label: '属性一', value: '示例内容甲' },
+            { label: '属性二', value: '示例内容乙' },
+            { label: '属性三', value: '-' },
+            { label: '属性四', value: 'A01' },
           ])}
-          <Tag>TUR-ODM-STOCK</Tag>
+          <Tag>TAG-A</Tag>
           {d.remark && (
             <div style={{ marginTop: 8, color: '#888' }}>
               {d.remark.map((r) => (
@@ -101,55 +101,55 @@ const columns: TableColumnItem[] = [
     ),
   },
   {
-    title: '商品活动状态',
+    title: '状态',
     width: 140,
-    rowSpan: sameProduct,
+    rowSpan: sameGroup,
     rowSpanSticky: true,
     render: (d) => <Tag color='info'>{d.status}</Tag>,
   },
   {
-    title: '活动商品标签',
+    title: '标签信息',
     width: 160,
-    rowSpan: sameProduct,
+    rowSpan: sameGroup,
     rowSpanSticky: true,
     render: () =>
       textLines([
-        { label: '对内', value: <Tag color='success'>重点BD</Tag> },
-        { label: '对商', value: <Tag color='success'>重点BD</Tag> },
+        { label: '分类一', value: <Tag color='success'>标签甲</Tag> },
+        { label: '分类二', value: <Tag color='success'>标签甲</Tag> },
       ]),
   },
   {
-    title: '供应商信息',
+    title: '关联信息',
     width: 220,
-    rowSpan: sameProduct,
+    rowSpan: sameGroup,
     rowSpanSticky: true,
-    render: (d) => textLines([{ label: '供应商ID', value: 55 + d.productId }, { label: '供应商名称', value: d.supplierName }, { label: '供应商等级', value: '五星' }]),
+    render: (d) => textLines([{ label: '编号', value: 55 + d.groupId }, { label: '名称', value: d.relatedName }, { label: '等级', value: '五级' }]),
   },
   {
-    title: 'SKU',
+    title: '明细',
     width: 200,
-    render: (d) => textLines([{ label: '名称', value: d.skuName }, { label: '编码', value: d.skuCode }]),
+    render: (d) => textLines([{ label: '名称', value: d.itemName }, { label: '编码', value: d.itemCode }]),
   },
   {
-    title: '库存信息',
+    title: '数量信息',
     width: 240,
     render: () =>
       textLines([
-        { label: 'SHEIN仓库存', value: '-' },
-        { label: '供应商库存', value: '-' },
-        { label: '平台要求活动库存', value: '-' },
-        { label: '提报活动库存', value: '-' },
+        { label: '指标一', value: '-' },
+        { label: '指标二', value: '-' },
+        { label: '指标三', value: '-' },
+        { label: '指标四', value: '-' },
       ]),
   },
   {
-    title: '全站销量',
-    group: '销量',
+    title: '统计甲',
+    group: '统计',
     width: 130,
     render: () => textLines([{ label: '近7天', value: '-' }, { label: '近15天', value: '-' }, { label: '近30天', value: '-' }]),
   },
   {
-    title: '活动站',
-    group: '销量',
+    title: '统计乙',
+    group: '统计',
     width: 130,
     render: () => textLines([{ label: '近7天', value: '-' }, { label: '近15天', value: '-' }, { label: '近30天', value: '-' }]),
   },

@@ -5,6 +5,8 @@ import {
   ROW_SPAN_STICKY_ATTR,
   ROW_SPAN_STICKY_BEFORE_ATTR,
   ROW_SPAN_STICKY_AFTER_ATTR,
+  ROW_SPAN_STICKY_NATIVE_ATTR,
+  RowSpanStickyMode,
 } from './row-span-sticky';
 
 interface TdProps extends Pick<TbodyProps, 'virtual'> {
@@ -22,7 +24,7 @@ interface TdProps extends Pick<TbodyProps, 'virtual'> {
   renderContent: (col: TableFormatColumn<any>, data: any[]) => React.ReactNode;
   scrolling?: boolean;
   // 合并行单元格吸附：内容包一层 wrapper，由 Table 在虚拟滚动时直接修改其 transform
-  stickyRowSpan?: boolean;
+  stickyRowSpan?: RowSpanStickyMode;
   stickyBefore?: number;
   stickyAfter?: number;
 }
@@ -40,6 +42,9 @@ const stickyHolderStyle: React.CSSProperties = {
   pointerEvents: 'none',
 };
 const stickyContentStyle: React.CSSProperties = { pointerEvents: 'auto' };
+
+// 非虚拟列表：内容留在文档流里，用原生 sticky 吸附，top 由 Table 统一计算
+const nativeStickyStyle: React.CSSProperties = { position: 'sticky', top: 0 };
 
 export default function Td(props: TdProps): JSX.Element {
   const {
@@ -71,7 +76,11 @@ export default function Td(props: TdProps): JSX.Element {
       data-role={role}
       onClick={onClick}
     >
-      {props.stickyRowSpan ? (
+      {props.stickyRowSpan === 'native' ? (
+        <div {...{ [ROW_SPAN_STICKY_NATIVE_ATTR]: 'true' }} style={nativeStickyStyle}>
+          {content}
+        </div>
+      ) : props.stickyRowSpan === 'virtual' ? (
         // 内容脱离文档流：虚拟列表里合并范围内的行会随滚动进出渲染窗口，
         // 若内容参与布局，高于行高之和时会把剩余行撑高，行高缓存随之反复变化，导致滚动位置回弹
         <div style={stickyHolderStyle}>

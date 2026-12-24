@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePersistFn, util, TableContext } from '@sheinx/hooks';
 import type { TableFormatColumn } from '@sheinx/hooks';
+import type { RowSpanStickyMode } from './row-span-sticky';
 import { addResizeObserver } from '@sheinx/hooks';
 import classNames from 'classnames';
 import Spin from '../spin';
@@ -61,6 +62,8 @@ interface TrProps
   isSelect: boolean;
   // 合并行吸附：按列下标记录该单元格在虚拟窗口上下还有多少行未渲染
   rowSpanStickyInfo?: Record<number, { before: number; after: number }>;
+  // 合并行吸附模式，由 Table 根据实际渲染方式（虚拟/非虚拟）统一计算
+  rowSpanStickyMode?: RowSpanStickyMode;
   disabled?: boolean;
   scrolling?: boolean;
   rowSelectMergeStartData?: any;
@@ -355,7 +358,7 @@ const Tr = (props: TrProps) => {
             data={data[i].data}
             colSpan={data[i].colSpan}
             rowSpan={data[i].rowSpan}
-            stickyRowSpan={!!props.virtual && !!col.rowSpanSticky && isRowSpanTd}
+            stickyRowSpan={col.rowSpanSticky && isRowSpanTd ? props.rowSpanStickyMode : undefined}
             stickyBefore={props.rowSpanStickyInfo?.[i]?.before}
             stickyAfter={props.rowSpanStickyInfo?.[i]?.after}
             onMouseEnter={

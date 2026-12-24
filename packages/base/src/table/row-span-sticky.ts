@@ -1,23 +1,66 @@
 // 虚拟列表下，表体 table 由 translate 驱动，滚动的并不是 table 本身，原生 position: sticky 无法生效。
 // 这里在每次渲染提交后，根据单元格与可视区域的几何关系，直接给合并单元格内的 wrapper 设置 translateY。
 export const ROW_SPAN_STICKY_ATTR = 'data-sticky-rowspan';
+// virtual: 虚拟列表，由 JS 计算位移；native: 非虚拟列表，由浏览器原生 position: sticky 处理
+export type RowSpanStickyMode = 'virtual' | 'native';
+export const ROW_SPAN_STICKY_NATIVE_ATTR = 'data-sticky-rowspan-native';
 // 合并范围在虚拟窗口之外（上方/下方）还有多少行未渲染
 export const ROW_SPAN_STICKY_BEFORE_ATTR = 'data-sticky-before';
 export const ROW_SPAN_STICKY_AFTER_ATTR = 'data-sticky-after';
 
+type RowSpanFn = (prev: any, next: any) => boolean;
+
+// 合并组边界缓存：starts[i] / ends[i] 是第 i 行所属合并组的首行 / 末行下标，undefined 表示还没算过。
+// 滚动时每次渲染都要为窗口内每个合并单元格求组边界，若每次都逐行调用 rowSpan，
+// 组很大（几千行）时会占用大量主线程时间。这里按需计算：第一次碰到某个组时扫描整组并填满组内所有行，
+// 之后同组的行直接查表。不做整表预计算，避免 rowSpan 引用每次渲染都变（内联函数）时每次都扫 O(n)。
+interface GroupBounds {
+  starts: (number | undefined)[];
+  ends: (number | undefined)[];
+}
+const groupBoundsCache = new WeakMap<any[], WeakMap<RowSpanFn, GroupBounds>>();
+
+function getGroupBounds(originData: any[], rowSpan: RowSpanFn): GroupBounds {
+  let byFn = groupBoundsCache.get(originData);
+  if (!byFn) {
+    byFn = new WeakMap();
+    groupBoundsCache.set(originData, byFn);
+  }
+  let bounds = byFn.get(rowSpan);
+  // 数组被原地修改导致长度变化时，缓存作废
+  if (!bounds || bounds.starts.length !== originData.length) {
+    bounds = {
+      starts: new Array(originData.length),
+      ends: new Array(originData.length),
+    };
+    byFn.set(rowSpan, bounds);
+  }
+  return bounds;
+}
+
 // 虚拟列表里单元格的 rowSpan 只覆盖已渲染的行，这里基于完整数据算出窗口外还有多少行属于同一个合并单元格
 export function getRowSpanOutside(
   originData: any[],
-  rowSpan: (prev: any, next: any) => boolean,
+  rowSpan: RowSpanFn,
   rowIndex: number,
   renderedSpan: number,
 ) {
-  let start = rowIndex;
-  while (start > 0 && rowSpan(originData[start - 1], originData[start])) start -= 1;
+  const { starts, ends } = getGroupBounds(originData, rowSpan);
+  if (starts[rowIndex] === undefined) {
+    let start = rowIndex;
+    while (start > 0 && rowSpan(originData[start - 1], originData[start])) start -= 1;
+    let end = rowIndex;
+    while (end < originData.length - 1 && rowSpan(originData[end], originData[end + 1])) end += 1;
+    for (let i = start; i <= end; i++) {
+      starts[i] = start;
+      ends[i] = end;
+    }
+  }
   const renderedEnd = rowIndex + renderedSpan - 1;
-  let end = renderedEnd;
-  while (end < originData.length - 1 && rowSpan(originData[end], originData[end + 1])) end += 1;
-  return { before: rowIndex - start, after: end - renderedEnd };
+  return {
+    before: rowIndex - (starts[rowIndex] as number),
+    after: Math.max(0, (ends[rowIndex] as number) - renderedEnd),
+  };
 }
 
 // 记录 wrapper 当前已经应用的位移，用于反推出它“不吸附时”的自然位置
@@ -90,5 +133,32 @@ export function updateRowSpanSticky(options: RowSpanStickyOptions) {
     if (Math.abs(prev - offset) < 0.01) return;
     appliedOffsets.set(wrapper, offset);
     wrapper.style.transform = offset ? `translate3d(0, ${offset}px, 0)` : '';
+  });
+}
+
+export interface NativeRowSpanStickyOptions {
+  scrollEl: HTMLElement;
+  tableEl: HTMLTableElement;
+}
+
+// 非虚拟列表：吸附由浏览器完成，这里只负责算出 top。
+// 内容能放进可视区域时，top 为表头高度，贴在表头下方；
+// 内容比可视区域还高时，top 为负数，使内容底部到达可视区底部时停住，保证内容能被完整看完。
+export function updateNativeRowSpanSticky(options: NativeRowSpanStickyOptions) {
+  const { scrollEl, tableEl } = options;
+  const wrappers = tableEl.querySelectorAll<HTMLElement>(`[${ROW_SPAN_STICKY_NATIVE_ATTR}]`);
+  if (!wrappers.length) return;
+  // 非虚拟列表的表头、表尾就在表体 table 里并自己吸顶/吸底，吸附内容要避开它们；
+  // 开启 sticky 表头时表头在滚动区域之外，table 里没有 thead，高度自然为 0
+  const headerHeight = tableEl.tHead ? tableEl.tHead.offsetHeight : 0;
+  const footerHeight = tableEl.tFoot ? tableEl.tFoot.offsetHeight : 0;
+  const viewHeight = scrollEl.clientHeight - headerHeight - footerHeight;
+  const tops: number[] = [];
+  wrappers.forEach((wrapper) => {
+    tops.push(headerHeight + Math.min(0, viewHeight - wrapper.offsetHeight));
+  });
+  wrappers.forEach((wrapper, i) => {
+    const top = `${tops[i]}px`;
+    if (wrapper.style.top !== top) wrapper.style.top = top;
   });
 }

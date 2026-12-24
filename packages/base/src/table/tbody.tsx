@@ -72,7 +72,7 @@ const Tbody = (props: TbodyProps) => {
     ],
   );
 
-  const hasRowSpanSticky = !!props.virtual && columns.some((col) => col.rowSpanSticky);
+  const hasRowSpanSticky = props.rowSpanStickyMode === 'virtual';
 
   const renderRow = (item: any, index: number) => {
     const rowIndex = index + currentRowIndex;
@@ -95,6 +95,7 @@ const Tbody = (props: TbodyProps) => {
         originKey={originKey}
         row={rowData[index]}
         rowSpanStickyInfo={rowSpanStickyInfo}
+        rowSpanStickyMode={props.rowSpanStickyMode}
         columns={columns}
         jssStyle={props.jssStyle}
         tableClasses={tableClasses}

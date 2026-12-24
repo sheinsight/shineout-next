@@ -34,7 +34,7 @@ import Tfoot from './tfoot';
 import TbodyEmpty from './tbody-empty';
 import { getFixedVarsStyle } from './fixed-style';
 import { useSemantic } from '../common';
-import { updateRowSpanSticky } from './row-span-sticky';
+import { updateRowSpanSticky, updateNativeRowSpanSticky, RowSpanStickyMode } from './row-span-sticky';
 
 const { devUseWarning } = util;
 
@@ -289,22 +289,30 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     externalStickyHeader: !!props.virtualScrollContainer && !!props.sticky,
   });
 
-  // 合并行单元格吸附：虚拟列表由 translate 驱动，每次渲染提交后（位置已更新）再校正吸附位移
-  const hasRowSpanSticky =
-    virtual && !props.virtualScrollContainer && columns.some((col) => col.rowSpanSticky);
+  // 合并行单元格吸附。
+  // - 虚拟列表：表体由 translate 驱动，原生 sticky 不可用，每次渲染提交后用 JS 校正位移
+  // - 非虚拟列表：表体是原生滚动容器，内容用原生 position: sticky，只需算出 top（需要表格有固定高度才会产生内部滚动）
+  // - 外部滚动容器模式暂不支持
+  const rowSpanStickyMode: RowSpanStickyMode | undefined = !columns.some((col) => col.rowSpanSticky)
+    ? undefined
+    : virtual
+      ? props.virtualScrollContainer
+        ? undefined
+        : 'virtual'
+      : 'native';
   useLayoutEffect(() => {
-    if (!hasRowSpanSticky) return;
+    if (!rowSpanStickyMode) return;
     const scrollEl = scrollRef.current;
     const tableEl = tbodyRef.current;
     if (!scrollEl || !tableEl) return;
-    updateRowSpanSticky({
-      scrollEl,
-      tableEl,
-      // sticky 表头渲染在滚动区域之外，不占用可视区域
-      headerHeight: !props.hideHeader && !props.sticky ? theadHeight : 0,
-      footerHeight: props.summary?.length ? tfootHeight : 0,
-      verticalAlign,
-    });
+    // sticky 表头渲染在滚动区域之外，不占用可视区域；非虚拟且非 sticky 时表头在滚动区域内，吸附时要避开
+    const headerHeight = !props.hideHeader && !props.sticky ? theadHeight : 0;
+    const footerHeight = props.summary?.length ? tfootHeight : 0;
+    if (rowSpanStickyMode === 'virtual') {
+      updateRowSpanSticky({ scrollEl, tableEl, headerHeight, footerHeight, verticalAlign });
+    } else {
+      updateNativeRowSpanSticky({ scrollEl, tableEl });
+    }
   });
 
   const syncHeaderScroll = usePersistFn((left: number) => {
@@ -428,6 +436,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
 
     const bodyCommonProps = {
       virtual: props.virtual,
+      rowSpanStickyMode,
       hover: props.hover,
       disabled: props.disabled,
       rowClickAttr: props.rowClickAttr,
