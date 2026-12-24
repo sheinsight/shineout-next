@@ -1,3 +1,8 @@
+## 3.10.5-beta.13
+2026-12-24
+### 🆕 Feature
+- `Table` 的 `columns` 新增 `rowSpanSticky` 属性，需配合 `rowSpan` 使用。纵向滚动时合并单元格的内容会吸附在可视区域内，不再随行滚出视野，支持虚拟列表和设置了固定高度的普通列表 ([#1846](https://github.com/sheinsight/shineout-next/pull/1846))
+
 ## 3.10.5-beta.6
 2026-12-11
 ### 🐞 BugFix
