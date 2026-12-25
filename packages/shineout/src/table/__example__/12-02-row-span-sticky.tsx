@@ -1,12 +1,12 @@
 /**
  * cn - 合并行吸附
- *    -- 虚拟列表下，给设置了 `rowSpan` 的 column 加上 `rowSpanSticky`，该列合并单元格的内容在纵向滚动时会吸附在可视区域内，不再随行滚出视口，直到合并范围结束。多列同时设置时各自独立吸附
+ *    -- 虚拟列表下，给设置了 `rowSpan` 的 column 加上 `rowSpanSticky`，该列合并单元格的内容在纵向滚动时会吸附在可视区域内，不再随行滚出视口，直到合并范围结束。多列同时设置时各自独立吸附。示例同时包含合并的选择列和左右固定列
  *    -- 合并单元格内容比可视区域还高时，无法同时完整展示，此时先随行正常滚动，内容底部到达可视区底部后再吸附（向上滚动同理），保证内容始终可以被完整浏览
  * en - Sticky merged cell
- *    -- In a virtual table, add `rowSpanSticky` to a column that has `rowSpan`, and the content of its merged cell stays inside the visible area while scrolling vertically, until the merged range ends. Multiple columns stick independently
+ *    -- In a virtual table, add `rowSpanSticky` to a column that has `rowSpan`, and the content of its merged cell stays inside the visible area while scrolling vertically, until the merged range ends. Multiple columns stick independently. The example also contains a merged checkbox column and columns fixed to both sides
  *    -- If the merged content is taller than the visible area, it scrolls with the rows first and sticks once its bottom reaches the bottom of the visible area (and the same in reverse when scrolling up), so the whole content can always be browsed
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Table, Tag, TYPE } from 'shineout';
 
 interface TableRowData {
@@ -22,12 +22,16 @@ interface TableRowData {
 }
 
 type TableColumnItem = TYPE.Table.ColumnItem<TableRowData>;
+type TableProps = TYPE.Table.Props<TableRowData, number[]>;
 
-// 每个分组的明细数量。第 3 个分组的主信息带有很长的备注，其合并单元格内容高于表体可视区域
+// 共 200 个分组、约 700 行，数据量足够触发虚拟滚动。每个分组的明细数量按下面的模式循环，
+// 每 20 个分组中有 1 个（第 3 个）的主信息带有很长的备注，其合并单元格内容高于表体可视区域
+const groupCount = 200;
 const itemCounts = [3, 3, 6, 2, 3, 4, 3, 2, 5, 3];
 const types = ['Type-A', 'Type-B', 'Type-C', 'Type-D', 'Type-E', 'Type-F', 'Type-G'];
 const data: TableRowData[] = [];
-itemCounts.forEach((count, p) => {
+for (let p = 0; p < groupCount; p++) {
+  const count = itemCounts[p % itemCounts.length];
   for (let i = 0; i < count; i++) {
     data.push({
       id: data.length + 1,
@@ -35,12 +39,12 @@ itemCounts.forEach((count, p) => {
       groupName: `REC-${100 + p}`,
       status: p % 2 === 0 ? '待处理' : '已完成',
       relatedName: `名称 ${p + 1}`,
-      remark: p === 2 ? Array.from({ length: 16 }, (_, k) => `备注说明 ${k + 1}`) : undefined,
+      remark: p % 20 === 2 ? Array.from({ length: 16 }, (_, k) => `备注说明 ${k + 1}`) : undefined,
       itemName: types[(p + i) % types.length],
       itemCode: `CODE-${p}${i}${(p * 7 + i * 13) % 97}`,
     });
   }
-});
+}
 
 const sameGroup = (a: TableRowData, b: TableRowData) => a.groupId === b.groupId;
 
@@ -63,8 +67,16 @@ const textLines = (lines: TextLine[]) => (
 
 const columns: TableColumnItem[] = [
   {
+    type: 'checkbox',
+    width: 50,
+    fixed: 'left',
+    rowSpan: sameGroup,
+    rowSpanSticky: true,
+  },
+  {
     title: '主信息',
     width: 340,
+    fixed: 'left',
     rowSpan: sameGroup,
     rowSpanSticky: true,
     render: (d) => (
@@ -144,29 +156,41 @@ const columns: TableColumnItem[] = [
   {
     title: '统计甲',
     group: '统计',
+    fixed: 'right',
     width: 130,
     render: () => textLines([{ label: '近7天', value: '-' }, { label: '近15天', value: '-' }, { label: '近30天', value: '-' }]),
   },
   {
     title: '统计乙',
     group: '统计',
+    fixed: 'right',
     width: 130,
     render: () => textLines([{ label: '近7天', value: '-' }, { label: '近15天', value: '-' }, { label: '近30天', value: '-' }]),
   },
 ];
 
-const App: React.FC = () => (
-  <Table
-    bordered
-    virtual
-    keygen='id'
-    rowsInView={10}
-    rowHeight={130}
-    verticalAlign='middle'
-    style={{ height: 560 }}
-    columns={columns}
-    data={data}
-  />
-);
+const App: React.FC = () => {
+  const [value, setValue] = useState<number[]>([]);
+  const handleRowSelect: TableProps['onRowSelect'] = (v) => setValue(v);
+
+  return (
+    <Table
+      bordered
+      virtual
+      keygen='id'
+      format='id'
+      value={value}
+      onRowSelect={handleRowSelect}
+      // 列宽总和（1610）超过 width 才会出现横向滚动，固定列才有意义
+      width={1500}
+      rowsInView={10}
+      rowHeight={130}
+      verticalAlign='middle'
+      style={{ height: 560 }}
+      columns={columns}
+      data={data}
+    />
+  );
+};
 
 export default App;
