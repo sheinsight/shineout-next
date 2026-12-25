@@ -1,3 +1,5 @@
+// 必须最先引入：在 store 读取 location.hash 之前规范化 URL
+import './theme/normalizeUrl';
 import ReactDOM from 'react-dom/client';
 import App from './theme/index';
 import { setConfig, setJssConfig } from 'shineout';
