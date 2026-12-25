@@ -357,6 +357,14 @@ export interface TableColumnItem<DataItem> {
   rowSpan?: (prevRowData: DataItem, nextRowData: DataItem) => boolean;
 
   /**
+   * @en Used together with rowSpan. Keeps the merged cell content stuck inside the visible area while scrolling vertically instead of scrolling away with the rows. If the content is taller than the visible area, it scrolls normally until its bottom reaches the bottom of the visible area, then sticks. Works with virtual scroll, and with a fixed table height when virtual scroll is off. Not supported with virtualScrollContainer
+   * @cn 需配合 rowSpan 使用。纵向滚动时，合并单元格的内容吸附在可视区域内，不随行滚出视口。内容高度超过可视区域时，先正常滚动，内容底部到达可视区底部后再吸附。支持虚拟列表，非虚拟列表需要设置表格高度使表体内部滚动。不支持 virtualScrollContainer
+   * @default false
+   * @version 3.10.5
+   */
+  rowSpanSticky?: boolean;
+
+  /**
    * @en Sort configuration. Can be string (sort field name), sort function, or Sorter object with rule and weight. When provided, sort icon appears in column header
    * @cn 排序配置。可以是字符串（排序字段名）、排序函数或包含 rule 和 weight 的 Sorter 对象。提供后列头会显示排序图标
    */

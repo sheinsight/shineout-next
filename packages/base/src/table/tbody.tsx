@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useTableRow, useTableExpand, util, useComponentMemo } from '@sheinx/hooks';
 import Tr from './tr';
 import { TbodyProps } from './tbody.type';
+import { getRowSpanOutside } from './row-span-sticky';
 
 const hasExpandColumn = (props: TbodyProps) =>
   !!props.expandHideCol ||
@@ -71,8 +72,19 @@ const Tbody = (props: TbodyProps) => {
     ],
   );
 
+  const hasRowSpanSticky = props.rowSpanStickyMode === 'virtual';
+
   const renderRow = (item: any, index: number) => {
     const rowIndex = index + currentRowIndex;
+    let rowSpanStickyInfo: Record<number, { before: number; after: number }> | undefined;
+    if (hasRowSpanSticky && props.originData) {
+      rowData[index]?.forEach((cell, colIndex) => {
+        const col = columns[colIndex];
+        if (!cell || cell.rowSpan <= 1 || !col?.rowSpanSticky || !col.rowSpan) return;
+        if (!rowSpanStickyInfo) rowSpanStickyInfo = {};
+        rowSpanStickyInfo[colIndex] = getRowSpanOutside(props.originData!, col.rowSpan, rowIndex, cell.rowSpan);
+      });
+    }
     const originKey = util.getKey(props.keygen, item, rowIndex);
     const trRenderKey =
       props.loader || props.rowEvents?.draggable ? originKey : `${originKey}-${rowIndex}`;
@@ -82,6 +94,8 @@ const Tbody = (props: TbodyProps) => {
         key={trRenderKey}
         originKey={originKey}
         row={rowData[index]}
+        rowSpanStickyInfo={rowSpanStickyInfo}
+        rowSpanStickyMode={props.rowSpanStickyMode}
         columns={columns}
         jssStyle={props.jssStyle}
         tableClasses={tableClasses}

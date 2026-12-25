@@ -1,3 +1,4 @@
+import type { RowSpanStickyMode } from './row-span-sticky';
 import { useTableColumns, useTableRow } from '@sheinx/hooks';
 import { TableProps, ListDatum, UseTreeResult } from './table.type';
 import type { TableFormatColumn, OptionalToRequired } from '@sheinx/hooks';
@@ -46,6 +47,7 @@ export interface TbodyProps
   scrolling?: boolean;
   scrollRef?: React.RefObject<HTMLDivElement>;
   originData?: any[];
+  rowSpanStickyMode?: RowSpanStickyMode;
   rowSpanIndexArray?: number[];
   bodyRowSemClass?: string;
   bodyRowSemStyle?: React.CSSProperties;
