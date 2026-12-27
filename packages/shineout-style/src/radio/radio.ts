@@ -1,10 +1,10 @@
 import { JsStyles } from '../jss-style';
 import token from '@sheinx/theme';
 import { RadioClasses } from '@sheinx/base';
-import { animations } from '../common';
+import { bounceAnimation } from '../common';
 
 const radioStyle: JsStyles<keyof RadioClasses> = {
-  ...animations,
+  ...bounceAnimation,
   rootClass: {},
   wrapper: {
     display: 'inline-flex',

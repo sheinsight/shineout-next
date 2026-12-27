@@ -5,7 +5,8 @@ import { TooltipClasses } from '@sheinx/base';
 const arrowGap = 12;
 const arrowHeight = 8;
 
-export const tooltipAnimation = {
+// Tooltip matches direction prefixes. Only Popover distinguishes corner placements.
+const axisAnimations = {
   '@keyframes fadeIn': {
     '0%': {
       opacity: 0,
@@ -24,6 +25,40 @@ export const tooltipAnimation = {
       transform: `var(--soui-popup-transform) scale(1)`,
     },
   },
+  '@keyframes moveLeft': {
+    '0%': {
+      transformOrigin: 'right center',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
+    },
+    '100%': {
+      transformOrigin: 'right center',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
+    },
+  },
+  '@keyframes moveTop': {
+    '0%': {
+      transformOrigin: 'center bottom',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
+    },
+    '100%': {
+      transformOrigin: 'center bottom',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
+    },
+  },
+  '@keyframes moveBottom': {
+    '0%': {
+      transformOrigin: 'center top',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
+    },
+    '100%': {
+      transformOrigin: 'center top',
+      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
+    },
+  },
+};
+
+export const tooltipAnimation = {
+  ...axisAnimations,
   '@keyframes moveRightTop': {
     '0%': {
       transformOrigin: 'left top',
@@ -42,16 +77,6 @@ export const tooltipAnimation = {
     '100%': {
       transformOrigin: 'left bottom',
       transform: `var(--soui-popup-transform) scale(1)`,
-    },
-  },
-  '@keyframes moveLeft': {
-    '0%': {
-      transformOrigin: 'right center',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right center',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
     },
   },
   '@keyframes moveLeftTop': {
@@ -74,16 +99,6 @@ export const tooltipAnimation = {
       transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
     },
   },
-  '@keyframes moveTop': {
-    '0%': {
-      transformOrigin: 'center bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'center bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
   '@keyframes moveTopLeft': {
     '0%': {
       transformOrigin: 'left bottom',
@@ -101,16 +116,6 @@ export const tooltipAnimation = {
     },
     '100%': {
       transformOrigin: 'right bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveBottom': {
-    '0%': {
-      transformOrigin: 'center top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'center top',
       transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
     },
   },
@@ -140,7 +145,7 @@ export const arrowClipPath = 'M 0 8 A 4 4 0 0 0 2.82842712474619 6.8284271247461
 
 const tooltipStyle: JsStyles<keyof TooltipClasses> = {
   rootClass: {},
-  ...tooltipAnimation,
+  ...axisAnimations,
   wrapper: {
     display: 'none',
     cursor: 'pointer',

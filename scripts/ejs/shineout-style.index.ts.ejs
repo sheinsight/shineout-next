@@ -1,5 +1,9 @@
 <% files.forEach(function (file, i) { -%>
+<% if (file === 'common') { -%>
+export { commonStyle, useCommonStyle, animations } from './common';
+<% } else { -%>
 export * from './<%= file %>';
+<% } -%>
 <% }) -%>
 
 export * from './jss-style';

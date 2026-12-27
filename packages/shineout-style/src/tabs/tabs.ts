@@ -172,16 +172,6 @@ const getLineStyle = () => {
   };
 };
 
-const getDashStyle = () => {
-  return {
-    '$tab':  {
-      '&:after': {
-        display: 'none',
-      },
-    },
-  };
-};
-
 const getFillStyle = () => {
   return {
     '&[data-soui-shape="fill"]': {
@@ -486,7 +476,6 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
     },
     ...getCardStyle(),
     ...getLineStyle(),
-    ...getDashStyle(),
     ...getFillStyle(),
     ...getButtonStyle(),
     ...getHeaderStyle(),

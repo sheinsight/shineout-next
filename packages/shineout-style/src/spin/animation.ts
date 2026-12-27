@@ -1,5 +1,5 @@
 export default {
-  // defualt
+  // default
   '@keyframes keyframesFade': {
     '0%': {
       opacity: 0.2,
@@ -12,20 +12,6 @@ export default {
     },
     '100%': {
       opacity: 0.2,
-    },
-  },
-  '@keyframes keyframesScale': {
-    '0%': {
-      transform: 'scale3d(0, 0, 1)',
-    },
-    '40%': {
-      transform: 'scale3d(1, 1, 1)',
-    },
-    '80%': {
-      transform: 'scale3d(0, 0, 1)',
-    },
-    '100%': {
-      transform: 'scale3d(0, 0, 1)',
     },
   },
 

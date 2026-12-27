@@ -1,7 +1,7 @@
 import token from '@sheinx/theme';
 import { JsStyles } from '../jss-style';
 import { CarouselClasses } from '@sheinx/base';
-import { animations } from '../common'
+import { carouselAnimations } from '../common'
 
 export type CarouselClassType = keyof CarouselClasses;
 
@@ -9,7 +9,7 @@ const carouselDuration = '0.4s';
 
 const carouselStyle: JsStyles<CarouselClassType> = {
   rootClass: {},
-  ...animations,
+  ...carouselAnimations,
   wrapper: {
     position: 'relative',
     zIndex: 0,

@@ -1,10 +1,10 @@
 import token from '@sheinx/theme';
 import { JsStyles } from '../jss-style';
 import { CheckboxClasses } from '@sheinx/base';
-import { animations } from '../common';
+import { bounceAnimation } from '../common';
 
 const checkboxStyle: JsStyles<keyof CheckboxClasses> = {
-  ...animations,
+  ...bounceAnimation,
   rootClass: {},
   wrapper: {
     display: 'inline-flex',

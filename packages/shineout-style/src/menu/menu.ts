@@ -43,11 +43,6 @@ const menuStyle: JsStyles<MenuClassType> = {
       whiteSpace: 'nowrap',
       overflow: 'hidden',
     },
-    '&$wrapperLight': {
-      '$menuRoot > $itemActive > $itemContent': {
-        backgroundColor: token.menuItemBackgroundColor,
-      },
-    },
   },
   wrapperInTransition: {
     '& $titleContent, & $header': {

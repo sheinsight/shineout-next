@@ -10,7 +10,7 @@ const loop = () => {
       transform: `rotateZ(${(360 / circleCount) * (i - 1)}deg)`,
     };
     if (i !== 1) {
-      keyframes[`&:nth-child(${i})`]['& div,& svg'] = {
+      keyframes[`&:nth-child(${i})`]['& svg'] = {
         animationDelay: `${delay}s`,
       };
     }
@@ -28,9 +28,6 @@ export default {
     left: '10%',
     width: '80%',
     height: '80%',
-    '& div': {
-      borderRadius: '100%',
-    },
     ...loop(),
   },
   '& svg': {
