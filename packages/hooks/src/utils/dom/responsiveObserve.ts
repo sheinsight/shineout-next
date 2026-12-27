@@ -36,29 +36,24 @@ const responsiveObserve: {
     return true;
   },
   register() {
-    const listener =
-      (screen: Breakpoint) =>
-      ({ matches }: { matches: boolean }) =>
-        this.dispatch(
-          {
-            ...screens,
-            [screen]: matches,
-          },
-          screen,
-        );
-    Object.keys(responsiveMap).forEach((screen) => {
-      const content = responsiveMap[screen as Breakpoint]!;
+    (Object.keys(responsiveMap) as Breakpoint[]).forEach((screen) => {
+      const content = responsiveMap[screen]!;
+      if (this.matchHandlers[content]) return;
       const status = window.matchMedia(content);
-      try {
-        status.addEventListener('change', listener(screen as Breakpoint));
-      } catch (e) {
-        status.addListener(listener(screen as Breakpoint));
-      }
-      this.matchHandlers[content] = {
-        status,
-        listener: listener(screen as Breakpoint),
+      const listener = ({ matches }: { matches: boolean }) => {
+        // Ignore a queued change from a previous registration.
+        if (this.matchHandlers[content]?.listener === listener)
+          this.dispatch({ ...screens, [screen]: matches }, screen);
       };
-      listener(screen as Breakpoint)(status);
+      let legacy = false;
+      try {
+        status.addEventListener('change', listener);
+      } catch {
+        legacy = true;
+        status.addListener(listener);
+      }
+      this.matchHandlers[content] = { status, listener, legacy };
+      listener(status);
     });
   },
   subscribe(func: SubscribeFunc) {
@@ -72,11 +67,11 @@ const responsiveObserve: {
     return token;
   },
   unregister() {
-    Object.keys(responsiveMap).forEach((screen) => {
-      const content = responsiveMap[screen as Breakpoint]!;
-      const handler = this.matchHandlers[content];
-      if (handler && handler.status && handler.listener)
-        handler.status.removeListener(handler.listener);
+    Object.keys(this.matchHandlers).forEach((content) => {
+      const { status, listener, legacy } = this.matchHandlers[content];
+      delete this.matchHandlers[content];
+      if (legacy) status.removeListener(listener);
+      else status.removeEventListener('change', listener);
     });
   },
   unsubscribe(token: string) {
