@@ -2,6 +2,7 @@ import { TableColumnItem, TableFormatColumn, VirtualColumnConfig } from './use-t
 import { produce } from '../../utils/immer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import usePersistFn from '../../common/use-persist-fn';
+import { toNum } from '../../utils/number';
 import shallowEqual from '../../utils/shallow-equal';
 export interface UseColumnsProps<Data> {
   columns?: TableColumnItem<Data>[];
@@ -136,6 +137,11 @@ const useColumns = <Data,>(props: UseColumnsProps<Data>) => {
     return { leftFixedColumns, middleColumns };
   }, [columns, props.virtualColumn]);
 
+  // 复用布局阶段测得的列宽，滚动时不再逐列读取 DOM。
+  const measuredWidths = useRef<(number | string | undefined)[]>([]);
+  const getWidth = (col: TableFormatColumn<Data>) =>
+    toNum(measuredWidths.current[col.index]) || toNum(col.width) || 100;
+
   const handleScroll = (scrollInfo: { scrollLeft: number }) => {
     const { scrollLeft } = scrollInfo;
 
@@ -143,12 +149,12 @@ const useColumns = <Data,>(props: UseColumnsProps<Data>) => {
     let currentIndex = 0;
     for (let i = 0, len = middleColumns.length; i < len; i++) {
       const curCol = middleColumns[i];
-      sum += (curCol.width as number) || 100;
+      sum += getWidth(curCol);
       if (scrollLeft < sum) {
         // 计算可视区域内需要渲染的列数
         for (let j = i + 1; j < len; j++) {
           const nextCol = middleColumns[j];
-          sum += (nextCol.width as number) || 100;
+          sum += getWidth(nextCol);
           if (props.scrollRef.current && sum - scrollLeft >= props.scrollRef.current?.clientWidth) {
             // 在原有基础上，右侧增加缓冲列
             const visibleCount = j - i + 1;
@@ -172,10 +178,10 @@ const useColumns = <Data,>(props: UseColumnsProps<Data>) => {
     setStartIndex(currentIndex);
   };
 
-  useEffect(() => {
-    if (!props.virtualColumn) return;
-    handleScroll({ scrollLeft: 0 });
-  }, []);
+  const syncColgroup = (widths: (number | string | undefined)[]) => {
+    measuredWidths.current = widths.length === columns.length ? widths : [];
+    if (props.scrollRef.current) handleScroll({ scrollLeft: props.scrollRef.current.scrollLeft });
+  };
 
   useEffect(() => {
     if (!props.virtualColumn) return;
@@ -239,6 +245,7 @@ const useColumns = <Data,>(props: UseColumnsProps<Data>) => {
     columns: processedColumns,
     columnInfo: {
       handleScroll,
+      syncColgroup,
     },
     currentColIndex: startIndex,
     expandHideCol: context.expandHideCol,

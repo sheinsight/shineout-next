@@ -78,6 +78,7 @@ const useTableLayout = (props: UseTableLayoutProps) => {
     cachedWidth: null as Map<KeygenResult, number> | null,
     dragWidth: 0,
     clientWidth: 0,
+    needsMeasurement: false,
   });
 
   const [isScrollX, setIsScrollX] = React.useState<boolean | undefined>(undefined);
@@ -194,7 +195,7 @@ const useTableLayout = (props: UseTableLayoutProps) => {
   });
 
   // 根据column的宽度计算colgroup
-  const resetColGroup = usePersistFn(() => {
+  const resetColGroup = usePersistFn((remeasure = false) => {
     const columnLengthChange = preColumns && preColumns.length !== props.columns.length;
     // 当支持拖拽列 并且有缓存 并且 column 的数量没有发生变化的时候， 从缓存中获取宽度
     const useCache = props.columnResizable && context.cachedWidth && !columnLengthChange;
@@ -204,7 +205,12 @@ const useTableLayout = (props: UseTableLayoutProps) => {
       }
       return v.width;
     });
-    changeColGroup(newColgroup, true);
+    if (remeasure || (context.needsMeasurement && context.clientWidth > 0)) {
+      setColgroup(newColgroup);
+      setAdjust(true);
+    } else {
+      changeColGroup(newColgroup, true);
+    }
   });
 
   // 根据渲染内容计算colgroup
@@ -242,6 +248,9 @@ const useTableLayout = (props: UseTableLayoutProps) => {
       index += colspanNum;
       newCols = [...newCols, ...tempcols];
     }
+
+    // 隐藏期间读到的宽度不能用于虚拟列定位，恢复显示时需要重新测量。
+    context.needsMeasurement = sum === 0;
 
     // offsetWidth 返回整数（四舍五入），多列累加可能导致总和比表格实际渲染宽度大 1~N px，
     // 这些多出的像素会让 table-layout:fixed 的表格撑宽，产生不必要的横向滚动条。
