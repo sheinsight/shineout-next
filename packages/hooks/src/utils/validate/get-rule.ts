@@ -43,22 +43,11 @@ export default function getRule<Value>(
     };
   } else if (regExp) {
     // 正则
-    cb = (value, _formData, callback) => {
+    cb = nullable((value, _formData, callback) => {
       const reg = typeof regExp === 'string' ? new RegExp(regExp) : regExp;
-      if (!reg) {
-        callback(new FormError(po.message, po));
-        return;
-      }
       if (reg.global) reg.lastIndex = 0;
-      if (reg.test(value as string)) {
-        callback(true);
-      } else {
-        callback(new FormError(po.message, po));
-        return;
-      }
-      callback(true);
-    };
-    cb = nullable(cb);
+      callback(reg.test(value as string) ? true : new FormError(po.message, po));
+    });
   } else if (min !== undefined || max !== undefined) {
     // 数字 min max
     if (type === 'number' || type === 'integer') {
