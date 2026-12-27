@@ -234,12 +234,14 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     disabled: props.disabled,
   });
 
-  const [theadHeight, setTheadHeight] = useState(0);
+  const [measuredHeaderHeight, setMeasuredHeaderHeight] = useState(0);
+  // 内部滚动的吸顶表头在滚动区之外。外部滚动时表头始终在虚拟内容中。
+  const hasInlineHeader = !props.hideHeader && (!props.sticky || !!props.virtualScrollContainer);
+  const theadHeight = hasInlineHeader ? measuredHeaderHeight : 0;
   const [tfootHeight, setTfootHeight] = useState(0);
 
   const handleTheadAndTfootHeight = usePersistFn(() => {
-    // sticky 时表头由 Sticky 单独渲染，不计入虚拟列表高度
-    if (!props.sticky) setTheadHeight(theadRef.current?.clientHeight || 0);
+    if (hasInlineHeader) setMeasuredHeaderHeight(theadRef.current?.clientHeight || 0);
     setTfootHeight(tfootRef.current?.clientHeight || 0);
   });
 
@@ -247,11 +249,11 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     handleTheadAndTfootHeight();
 
     let cancelFunc1: () => void | undefined;
-    if (theadRef?.current) {
-      cancelFunc1 = addResizeObserver(theadRef?.current, handleTheadAndTfootHeight, {
+    if (hasInlineHeader && theadRef.current) {
+      // 隐藏期间表头可能换行，恢复显示时需要比较新的高度。
+      cancelFunc1 = addResizeObserver(theadRef.current, handleTheadAndTfootHeight, {
         direction: 'y',
         timer: 10,
-        lazy: true,
       });
     }
     let cancelFunc2: () => void | undefined;
@@ -267,7 +269,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
       cancelFunc1?.();
       cancelFunc2?.();
     };
-  }, [theadRef.current, tfootRef.current]);
+  }, [theadRef.current, tfootRef.current, hasInlineHeader]);
 
   const virtualInfo = useTableVirtual({
     virtual: props.virtual,
@@ -306,10 +308,9 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     const tableEl = tbodyRef.current;
     if (!scrollEl || !tableEl) return;
     // sticky 表头渲染在滚动区域之外，不占用可视区域；非虚拟且非 sticky 时表头在滚动区域内，吸附时要避开
-    const headerHeight = !props.hideHeader && !props.sticky ? theadHeight : 0;
     const footerHeight = props.summary?.length ? tfootHeight : 0;
     if (rowSpanStickyMode === 'virtual') {
-      updateRowSpanSticky({ scrollEl, tableEl, headerHeight, footerHeight, verticalAlign });
+      updateRowSpanSticky({ scrollEl, tableEl, headerHeight: theadHeight, footerHeight, verticalAlign });
     } else {
       updateNativeRowSpanSticky({ scrollEl, tableEl });
     }
@@ -638,9 +639,11 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
         const stickyTop = typeof props.sticky === 'object' ? (props.sticky.top ?? 0) : 0;
         const stickyTopOffset = stickyTop - tableOffset;
         const externalContainer = props.virtualScrollContainer?.();
-        const stickyDivHeight = externalContainer
-          ? externalContainer.clientHeight - stickyTopOffset
-          : undefined;
+        // document.body 的高度可能包含整张表，页面滚动时以视口高度为准。
+        const scrollport = externalContainer && externalContainer === externalContainer.ownerDocument.body
+          ? externalContainer.ownerDocument.documentElement
+          : externalContainer;
+        const stickyDivHeight = scrollport ? scrollport.clientHeight - stickyTopOffset : undefined;
         return (
           <div style={{ position: 'relative', height: virtualInfo.scrollHeight }}>
             <div
