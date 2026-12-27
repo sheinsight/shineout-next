@@ -236,35 +236,28 @@ export const removeProps = <T extends ObjectType, K extends ObjectType>(target: 
 };
 
 /**
- * 获取数据对象的全量key路径
- * @param obj 数据对象
- * @param parentKey 父级key
- * @returns 全量key路径
- * @example
- * const obj = { a: { b: { c: 1 } } };
- * const keys = getAllKeyPaths(obj);
- * console.log(keys); // ['a.b.c', 'a.b', 'a']
+ * 收集需要更新的叶子字段。数组项中的字段先更新，再更新数组本身。
+ * @example getAllKeyPaths({ rows: [{ name: 'A' }] }) // ['rows[0].name', 'rows']
  */
-export const getAllKeyPaths = (obj: ObjectType, parentKey: string = ''): string[] => {
-  return Object.keys(obj).reduce((keys: string[], key: string) => {
-    const newKey = parentKey ? `${parentKey}.${key}` : key;
-
-    if (Array.isArray(obj[key])) {
-      const childrenKeys = obj[key]
-        .map((item: any, index: number) => {
-          if (item !== null && typeof item === 'object') {
-            return getAllKeyPaths(item, `${newKey}[${index}]`);
-          }
-          return null;
-        })
-        .filter((item: string | null) => item !== null);
-      return keys.concat(...childrenKeys).concat(newKey);
-    }
-
-    return keys.concat(
-      obj[key] !== null && typeof obj[key] === 'object' ? getAllKeyPaths(obj[key], newKey) : newKey,
-    );
-  }, []);
+export const getAllKeyPaths = (obj: ObjectType, parentKey = ''): string[] => {
+  const keys: string[] = [];
+  const visit = (data: ObjectType, parent: string) => {
+    Object.keys(data).forEach((key) => {
+      const path = parent ? `${parent}.${key}` : key;
+      const value = data[key];
+      if (isArray(value)) {
+        Array.prototype.forEach.call(value, (item, index) => {
+          if (item !== null && typeof item === 'object') visit(item, `${path}[${index}]`);
+        });
+      } else if (isObject(value)) {
+        visit(value, path);
+        return;
+      }
+      keys.push(path);
+    });
+  };
+  visit(obj, parentKey);
+  return keys;
 };
 
 /**
@@ -280,23 +273,16 @@ export const getAllKeyPaths = (obj: ObjectType, parentKey: string = ''): string[
  */
 export const getCompleteFieldKeys = (fields: string | string[], allFields: string[]): string[] => {
   const fieldsArray = isArray(fields) ? fields : [fields];
-  let completeFields: string[] = [];
-
+  const completeFields = new Set<string>();
   fieldsArray.forEach((field) => {
-    let na = `${field}[`;
-    if (field.endsWith(']')) {
-      na = field;
-    }
-    const no = `${field}.`;
-    completeFields.push(field);
-    const childFields = allFields.filter((f) => f.startsWith(na) || f.startsWith(no));
-    if (childFields.length) {
-      completeFields.push(...childFields);
-    }
+    const arrayPrefix = field.endsWith(']') ? field : `${field}[`;
+    const objectPrefix = `${field}.`;
+    completeFields.add(field);
+    allFields.forEach((name) => {
+      if (name.startsWith(arrayPrefix) || name.startsWith(objectPrefix)) completeFields.add(name);
+    });
   });
-
-  // 返回之前去重
-  return Array.from(new Set(completeFields));
+  return Array.from(completeFields);
 };
 
 /**
@@ -360,26 +346,16 @@ export const collectFormRulePaths = (
   rulesObj: ObjectType,
   parentKey = '',
 ): Array<{ name: string; rules: any }> => {
-  if (!isObject(rulesObj)) return [];
   const out: Array<{ name: string; rules: any }> = [];
-  for (const key of Object.keys(rulesObj)) {
-    const val = rulesObj[key];
-    let currentKey: string;
-    if (!parentKey) {
-      currentKey = key;
-    } else if (/^\d+$/.test(key)) {
-      // 数字 key 视为数组索引
-      currentKey = `${parentKey}[${key}]`;
-    } else {
-      currentKey = `${parentKey}.${key}`;
-    }
-    if (Array.isArray(val)) {
-      // 叶子：FormItemRule 数组
-      out.push({ name: currentKey, rules: val });
-    } else if (isObject(val)) {
-      // 继续往下钻
-      out.push(...collectFormRulePaths(val, currentKey));
-    }
-  }
+  const visit = (rules: ObjectType, parent: string) => {
+    Object.keys(rules).forEach((key) => {
+      const value = rules[key];
+      let name = key;
+      if (parent) name = /^\d+$/.test(key) ? `${parent}[${key}]` : `${parent}.${key}`;
+      if (isArray(value)) out.push({ name, rules: value });
+      else if (isObject(value)) visit(value, name);
+    });
+  };
+  if (isObject(rulesObj)) visit(rulesObj, parentKey);
   return out;
 };

@@ -81,27 +81,30 @@ const useForm = <T extends ObjectType>(props: UseFormProps<T>) => {
 
   const preValue = usePrevious(props.value);
 
-  const { current: context } = React.useRef<FormContext>({
-    defaultValues: {},
-    validateMap: {},
-    ignoreValidateFields: [],
-    updateMap: {},
-    flowMap: {},
-    rulesMap: {},
-    removeArr: new Set<string>(),
-    names: new Set<string>(),
-    submitLock: false,
-    // deepClone 为 false 时跳过全量深拷贝，与外部 value 共享引用（依赖 immer 不可变更新）
-    value: (shouldDeepClone ? deepClone(props.value) : props.value) || emptyObj,
-    errors: {},
-    serverErrors: {},
-    lastValue: props.value || emptyObj,
-    resetTime: 0,
-    mounted: false,
-    unmounted: false,
-    removeLock: false,
-    schema: props.name ? new SchemaBuilder(props.name) : null,
-  });
+  const contextRef = React.useRef<FormContext | null>(null);
+  if (!contextRef.current) {
+    contextRef.current = {
+      defaultValues: {},
+      validateMap: {},
+      ignoreValidateFields: [],
+      updateMap: {},
+      flowMap: {},
+      rulesMap: {},
+      removeArr: new Set<string>(),
+      names: new Set<string>(),
+      submitLock: false,
+      value: {},
+      errors: {},
+      serverErrors: {},
+      lastValue: undefined,
+      resetTime: 0,
+      mounted: false,
+      unmounted: false,
+      removeLock: false,
+      schema: props.name ? new SchemaBuilder(props.name) : null,
+    };
+  }
+  const context = contextRef.current;
 
   const getValue = usePersistFn((name?: string) => {
     if (name) {
@@ -699,14 +702,11 @@ const useForm = <T extends ObjectType>(props: UseFormProps<T>) => {
     ],
   );
 
-  const updateValue = () => {
-    if (props.value !== context.lastValue && props.value !== context.value) {
-      context.value = ((shouldDeepClone ? deepClone(props.value) : props.value) || emptyObj) as T;
-    }
-    context.lastValue = props.value;
-  };
-
-  updateValue();
+  // 初始化和后续的外部值替换共用这条路径。父组件回传表单自己的值时保留内部引用。
+  if (props.value !== context.lastValue && props.value !== context.value) {
+    context.value = (shouldDeepClone ? deepClone(props.value) : props.value) || {};
+  }
+  context.lastValue = props.value;
 
   React.useEffect(() => {
     // 服务端错误更新
