@@ -1,5 +1,5 @@
 import { JsStyles } from '../jss-style';
-import token from '@sheinx/theme';
+import { DividerVars as token } from '@sheinx/theme';
 import { DividerClasses } from '@sheinx/base';
 
 export type DividerClassesKeys = keyof DividerClasses;

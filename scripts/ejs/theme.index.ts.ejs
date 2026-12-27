@@ -35,5 +35,8 @@ export { getTokenName } from './utils/css-var';
 export * from './utils/css-var';
 export { CommonToken, CommonTokenMap, ComponentTokenMap, DarkTokens, setToken, setConfig };
 
+// Allow styles to import resolved CSS variables without retaining the full theme.
+export { Button as ButtonVars, Common as CommonVars, Divider as DividerVars, Spin as SpinVars };
+
 export default Tokens;
 

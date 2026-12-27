@@ -1,5 +1,5 @@
 import { JsStyles } from '../jss-style';
-import Token, { getTokenName } from '@sheinx/theme';
+import { ButtonVars as Token, CommonVars, getTokenName } from '@sheinx/theme';
 import { ButtonClasses } from '@sheinx/base';
 
 type ButtonTypeWithoutLink = 'Primary' | 'Secondary' | 'Danger' | 'Warning' | 'Success';
@@ -62,7 +62,7 @@ const ButtonStyle: JsStyles<keyof ButtonClasses> = {
     border: '1px solid transparent',
     fontSize: Token.buttonFontSize,
     borderRadius: Token.buttonBorderRadius,
-    lineHeight: Token.lineHeightDynamic,
+    lineHeight: CommonVars.lineHeightDynamic,
     padding: `${Token.buttonPaddingY} ${Token.buttonPaddingX}`,
     fontFamily: 'inherit',
     // height: Token.buttonHeight,

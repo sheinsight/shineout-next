@@ -1,5 +1,5 @@
 import { JsStyles, prefix } from '../jss-style';
-import Token from '@sheinx/theme';
+import { ButtonVars as Token } from '@sheinx/theme';
 import { ButtonGroupClasses } from '@sheinx/base';
 
 type ButtonTypeWithoutLink = 'Primary' | 'Secondary' | 'Danger' | 'Warning' | 'Success';

@@ -1,5 +1,5 @@
 import { JsStyles } from '../jss-style';
-import Token from '@sheinx/theme';
+import { SpinVars as Token } from '@sheinx/theme';
 import { SpinClasses } from '@sheinx/base';
 
 import Default from './default';

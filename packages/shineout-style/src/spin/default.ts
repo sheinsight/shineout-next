@@ -1,4 +1,4 @@
-import Token from '@sheinx/theme';
+import { SpinVars as Token } from '@sheinx/theme';
 
 const Default = (count = 12) => {
   const animationDelay: any = {};

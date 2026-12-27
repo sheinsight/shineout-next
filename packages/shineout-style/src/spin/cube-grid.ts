@@ -1,4 +1,4 @@
-import Token from '@sheinx/theme';
+import { SpinVars as Token } from '@sheinx/theme';
 
 const delayRange = 0.4;
 
