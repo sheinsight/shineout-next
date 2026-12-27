@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Modal, Button, Form, Input } from 'shineout';
 import mountTest from '../../tests/mountTest';
@@ -85,7 +85,10 @@ const defaultStyle = 'top: 10vh; width: 500px;';
 const title = 'this is a title';
 const content = 'this is a content';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  act(() => Modal.closeAll());
+});
 mountTest(<Modal visible={true} />);
 
 describe('Modal[Base]', () => {
@@ -264,10 +267,8 @@ describe('Modal[Base]', () => {
     const modalWrappers = document.querySelectorAll(wrapper);
     expect(modalWrappers.length).toBe(1);
     fireEvent.click(modalWrappers[0].querySelector(headerClose)!);
-    await waitFor(() => {
-      const modalWrappersAfterClose = document.querySelectorAll(wrapper);
-      return modalWrappersAfterClose.length === 0;
-    });
+    fireEvent.animationEnd(modalWrappers[0]);
+    await waitFor(() => expect(document.querySelector(wrapper)).not.toBeInTheDocument());
   });
   test('should render when set top', () => {
     const topByNumber = 20;
@@ -401,31 +402,20 @@ describe('Modal[Base]', () => {
       expect(modalHeaderIcon).toBeInTheDocument();
     },
   );
-  test('should render when set modal.closeAll', async () => {
-    const App = () => {
-      const [visible, setVisible] = React.useState(false);
-      const [visibleSec, setVisibleSec] = React.useState(false);
-      return (
-        <div>
-          <Button onClick={() => setVisible(true)}>show</Button>
-          <Modal visible={visible} onClose={() => setVisible(false)}>
-            <Button onClick={() => setVisibleSec(true)}>show</Button>
-            <Modal visible={visibleSec} onClose={() => setVisibleSec(false)}>
-              <Button onClick={() => Modal.closeAll()}>closeAll</Button>
-            </Modal>
-          </Modal>
-        </div>
-      );
-    };
-    const { container } = render(<App />);
-    fireEvent.click(container.querySelector('button')!);
-    const modalBody = document.querySelector(body)!;
-    fireEvent.click(modalBody.querySelector('button')!);
-    fireEvent.click(document.querySelectorAll(body)[1].querySelector('button')!);
-    await waitFor(() => {
-      const modalWrappersAfterClose = document.querySelectorAll(wrapper);
-      return modalWrappersAfterClose.length === 0;
+  test('closeAll removes all method dialogs and leaves a controlled dialog alone', () => {
+    render(<Modal visible>Controlled dialog</Modal>);
+    act(() => {
+      Modal.info({ content: 'Information dialog' });
+      Modal.confirm({ content: 'Confirmation dialog' });
     });
+    expect(document.querySelectorAll(wrapper)).toHaveLength(3);
+    expect(screen.getByText('Information dialog')).toBeInTheDocument();
+    expect(screen.getByText('Confirmation dialog')).toBeInTheDocument();
+    act(() => Modal.closeAll());
+    expect(screen.queryByText('Information dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Confirmation dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Controlled dialog')).toBeInTheDocument();
+    expect(document.querySelectorAll(wrapper)).toHaveLength(1);
   });
 });
 describe('Modal[Form]', () => {
@@ -674,27 +664,15 @@ describe('Modal[Confirm]', () => {
     fireEvent.click(tableButtons[1]);
     expect(okFn.mock.calls.length).toBe(1);
   });
-  test('should render when set autoFocusButton', () => {
-    const okFn = jest.fn();
-    const confirm = () => {
+  test.each(['ok', 'cancel'] as const)('focuses the requested %s action on open', async (action) => {
+    act(() => {
       Modal.confirm({
-        title: 'this is a title',
-        content: 'this is a content',
-        autoFocusButton: 'ok',
-        text: {
-          ok: 'ok',
-          cancel: 'cancel',
-        },
-        onOk: okFn,
+        title: 'Choose an action',
+        autoFocusButton: action,
+        text: { ok: 'ok', cancel: 'cancel' },
       });
-    };
-    const { container } = render(<Button onClick={confirm} />);
-    fireEvent.click(container.querySelector('button')!);
-    const modalWrapper = document.querySelector(wrapper)!;
-    const tableButtons = modalWrapper.querySelectorAll('button');
-    setTimeout(() => {
-      expect(tableButtons[1]).toHaveFocus();
-    }, 300);
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: action })).toHaveFocus());
   });
   test('should render custom footer when footer is a function', () => {
     const okFn = jest.fn();

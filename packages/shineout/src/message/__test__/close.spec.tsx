@@ -1,109 +1,82 @@
-import { render, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { MessageTest } from './message.spec'
-import { delay, createClassName, textContentTest } from '../../tests/utils';
+import Message from '..';
 import MessageManualClose from '../__example__/05-manual-close';
+import { createClassName } from '../../tests/utils';
 
-const SO_PREFIX = 'message';
-const originClasses = ['wrapper', 'message'];
-const originItemClasses = [''];
-const { wrapper } = createClassName(
-  SO_PREFIX,
-  originClasses,
-  originItemClasses,
+const { wrapper, message, item, itemDismissed } = createClassName(
+  'message',
+  ['wrapper', 'message', 'item'],
+  ['itemDismissed'],
 );
+const { close, title } = createClassName('alert', ['close', 'title'], []);
 
-const SO_PREFIX_Alert = 'alert';
-const originAlertClasses = ['close', 'title'];
-const originAlertItemClasses = [''];
-const {
-  close: closeClassName,
-  title: titleClassName,
-} = createClassName(SO_PREFIX_Alert, originAlertClasses, originAlertItemClasses);
+const advance = async (ms: number) => {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
+};
 
-beforeAll(() => {
-  jest.useFakeTimers();
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  await act(async () => {
+    Message.close();
+  });
+  jest.clearAllTimers();
+  jest.useRealTimers();
+  cleanup();
 });
-afterAll(() => {
-  jest.runAllTimers();
-  cleanup()
-});
-
-afterEach(cleanup);
 
 describe('Message[Close]', () => {
-  afterEach(cleanup);
   test('should render when set onClose', async () => {
-    const closeFn = jest.fn();
-    const div = document.createElement('div');
-    document.body.appendChild(div);
-    const { container } = render(<MessageTest options={{ onClose: closeFn, container: div }} />);
-    fireEvent.click(container.querySelector('button')!);
-    await waitFor(async () => {
-      await delay(200);
-      fireEvent.click(div.querySelector(closeClassName)!);
+    const onClose = jest.fn();
+    const { container } = render(<div />);
+    await act(async () => {
+      Message.show('Test', 0, { onClose, container });
     });
-    await waitFor(async () => {
-      await delay(200);
-      expect(closeFn.mock.calls.length).toBe(1);
-      div.remove();
-    });
-    // rerender(<MessageClose />);
-    // fireEvent.click(container.querySelector('button')!);
-    // await waitFor(async () => {
-    //   await delay(200);
-    //   const temp = document.querySelector(closeClassName)!
-    //   fireEvent.click(temp.querySelector('svg')!);
-    // });
-    // expect(document.querySelector(wrapper)).not.toBeInTheDocument();
+    expect(container.querySelector(message)).toHaveTextContent('Test');
+    fireEvent.click(container.querySelector(close)!);
+    expect(container.querySelector(item)).toHaveClass(itemDismissed);
+    await advance(199);
+    expect(onClose).not.toHaveBeenCalled();
+    await advance(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(wrapper)).not.toBeInTheDocument();
+    expect(container).toBeInTheDocument();
   });
 
   test('should render when set title', async () => {
-    const { container } = render(<MessageTest options={{ title: 'hello' }} />);
-    fireEvent.click(container.querySelector('button')!);
-    await waitFor(async () => {
-      await delay(200);
-      textContentTest(document.querySelector(titleClassName)!, 'hello');
-      fireEvent.click(document.querySelector(closeClassName)!);
+    await act(async () => {
+      Message.show('Test', 5, { title: 'hello' });
     });
-    await waitFor(async () => {
-      await delay(200);
-      // expect(document.querySelector(wrapper)).not.toBeInTheDocument();
-    });
+    expect(document.querySelector(title)).toHaveTextContent('hello');
+    expect(document.querySelector(message)).toHaveTextContent('Test');
+    fireEvent.click(document.querySelector(close)!);
+    await advance(200);
+    expect(document.querySelector(wrapper)).not.toBeInTheDocument();
   });
 
   test('should render manual close', async () => {
-    const { container } = render(<MessageManualClose />);
-    fireEvent.click(container.querySelector('button')!);
-    await waitFor(async () => {
-      await delay(200);
+    const { getByRole } = render(<MessageManualClose />);
+    await act(async () => {
+      fireEvent.click(getByRole('button'));
     });
-    expect(document.querySelector(wrapper)).toBeInTheDocument();
-    // fireEvent.click(document.querySelector('a')!);
-    // await waitFor(async () => {
-    //   await delay(200);
-    // });
-    // expect(document.querySelector(wrapper)).not.toBeInTheDocument();
+    await advance(10000);
+    expect(document.querySelector(title)).toHaveTextContent('Manual Close');
+    fireEvent.click(screen.getByText('manually closed'));
+    await advance(200);
+    expect(document.querySelector(wrapper)).not.toBeInTheDocument();
   });
-})
+});
+
 describe('Message[Options]', () => {
   test('should render when set top', async () => {
-    const { container } = render(<MessageTest options={{ top: '-20px' }} />);
-    fireEvent.click(container.querySelector('button')!);
-    // await waitFor(async () => {
-    //   await delay(200);
-    //   styleTest(document.querySelector(message)!, 'top: -20px;');
-    //   fireEvent.click(document.querySelector(closeClassName)!);
-    // });
-    // await waitFor(async () => {
-    //   await delay(200);
-    //   expect(document.querySelector(wrapper)).not.toBeInTheDocument();
-    // });
+    await act(async () => {
+      Message.show('Test', 5, { top: '-20px' });
+    });
+    expect(document.querySelector(message)).toHaveStyle({ top: '-20px' });
+    fireEvent.click(document.querySelector(close)!);
+    await advance(200);
+    expect(document.querySelector(wrapper)).not.toBeInTheDocument();
   });
-  // test('should render when set position is middle', async () => {
-  //   const { container } = render(<MessageTest options={{ position: 'middle' }} />);
-  //   fireEvent.click(container.querySelector('button')!);
-  //   screen.debug()
-  //   await waitFor(() => {attributesTest(document.querySelector(wrapper)!, 'data-soui-position', 'middle')})
-  // })
-})
+});
