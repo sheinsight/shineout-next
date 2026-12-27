@@ -75,33 +75,6 @@ export interface SpinClasses {
   horizontal: string;
 }
 
-export interface renderItemProps {
-  jssStyle: SpinStyle;
-  index: number;
-  color?: string;
-  size?: number | string;
-  itemSize?: number | string;
-  style?: React.CSSProperties;
-  itemClass?: string;
-  itemStyle?: React.CSSProperties;
-}
-
-export interface BaseSpinProps {
-  wrapperClass?: string;
-  wrapperStyle?: React.CSSProperties;
-  size?: number | string;
-  color?: string;
-  jssStyle?: SpinStyle;
-  render?: any;
-  style?: React.CSSProperties;
-  count?: number;
-  itemStyle?: React.CSSProperties;
-  itemClass?: string;
-  itemSize?: number | string;
-  className?: string;
-  uniqueClassName?: string;
-}
-
 export interface SpinProps extends Pick<CommonType, 'className' | 'style'> {
   jssStyle?: SpinStyle;
   /**

@@ -1,242 +1,128 @@
+import type { CSSProperties, ReactNode } from 'react';
 import classNames from 'classnames';
-import { renderItemProps, SpinClasses, SpinProps } from './spin.type';
-import BaseSpin from './base';
+import type { SpinClasses, SpinNameType, SpinProps } from './spin.type';
 import { formatSize } from './utils';
 
-const renderItem = (props: renderItemProps) => {
-  const { jssStyle, index, color, itemStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-  const style = Object.assign({ backgroundColor: color }, itemStyle);
-  return (
-    <div key={index} className={classNames(spinStyles?.item)}>
-      <div style={style}></div>
+type IndicatorProps = Pick<SpinProps, 'size' | 'color' | 'style' | 'className'> & {
+  name: SpinNameType;
+  classes: SpinClasses;
+  configuredSize?: number;
+};
+
+const Indicator = ({
+  name,
+  classes,
+  size,
+  configuredSize,
+  color,
+  style,
+  className,
+}: IndicatorProps) => {
+  // The global size sets the outer box. Item geometry uses the variant's own default.
+  const box = size ?? configuredSize ?? 40;
+  const { value, unit, expression } = formatSize(size ?? 40);
+  const wrapper = (variant: string, children?: ReactNode, overrides = style) => (
+    <div
+      style={{ width: box, height: box, ...overrides }}
+      className={classNames(className, classes.rootClass, classes.spin, variant)}
+    >
+      {children}
     </div>
   );
-};
 
-const renderSvgItem = (props: renderItemProps) => {
-  const { jssStyle, index, color, itemClass, itemSize } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
+  const blocks = (count: number, itemStyle?: CSSProperties) =>
+    Array.from({ length: count }, (_, index) => (
+      <div key={index} style={{ backgroundColor: color, ...itemStyle }} className={classes.item} />
+    ));
 
-  return (
-    <div key={index} className={classNames(spinStyles.item, itemClass)}>
-      <svg width={itemSize} height={itemSize} viewBox='0 0 100 100'>
-        <circle fill={color} cx={50} cy={50} r={50} />
-      </svg>
-    </div>
-  );
-};
-
-const renderSimpleItem = (props: renderItemProps) => {
-  const { jssStyle, index, color, itemStyle } = props;
-  const style = Object.assign({ backgroundColor: color }, itemStyle);
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return <div key={index} style={style} className={spinStyles.item} />;
-};
-
-const Default = (props: SpinProps) => {
-  const { jssStyle, size = 'default' } = props;
-  const { value, unit } = formatSize(size);
-  const sizeSet = Math.ceil(value / 12.5) + unit;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin
-      {...props}
-      uniqueClassName={spinStyles.default}
-      count={12}
-      itemStyle={{ width: sizeSet, borderRadius: sizeSet }}
-      render={renderItem}
-    ></BaseSpin>
-  );
-};
-
-const ChasingDots = (props: SpinProps) => {
-  const { jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin
-      {...props}
-      count={2}
-      uniqueClassName={spinStyles.chasingDots}
-      render={renderSvgItem}
-    ></BaseSpin>
-  );
-};
-
-const CubeGrid = (props: SpinProps) => {
-  const { jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin {...props} count={9} uniqueClassName={spinStyles.cubeGrid} render={renderSimpleItem} />
-  );
-};
-
-const DoubleBounce = (props: SpinProps) => {
-  const { jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin {...props} count={2} uniqueClassName={spinStyles.doubleBounce} render={renderSimpleItem} />
-  );
-};
-
-const FadingCircle = (props: SpinProps) => {
-  const { size = 40, jssStyle } = props;
-  const { value, unit } = formatSize(size);
-  const itemSize = (value / 7).toFixed(3) + unit;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin
-      {...props}
-      count={12}
-      uniqueClassName={spinStyles.fadingCircle}
-      itemSize={itemSize}
-      itemClass={classNames(spinStyles.fade)}
-      render={renderSvgItem}
-    />
-  );
-};
-
-const ScaleCircle = (props: SpinProps) => {
-  const { size = 40, jssStyle } = props;
-  const { value, unit } = formatSize(size);
-  const itemSize = (value / 7).toFixed(3) + unit;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return (
-    <BaseSpin
-      {...props}
-      count={12}
-      uniqueClassName={spinStyles.fadingCircle}
-      itemSize={itemSize}
-      itemClass={classNames(spinStyles.scaleCircle)}
-      render={renderSvgItem}
-    />
-  );
-};
-
-const FourDots = (props: SpinProps) => {
-  const { jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return <BaseSpin {...props} count={4} uniqueClassName={spinStyles.fourDots} render={renderSvgItem} />;
-};
-
-const Plane = (props: SpinProps) => {
-  const { color, jssStyle } = props;
-  const style = {
-    backgroundColor: color,
-  };
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return <BaseSpin {...props} count={0} style={style} uniqueClassName={spinStyles.plane} />;
-};
-
-const Pulse = (props: SpinProps) => {
-  const { color, jssStyle } = props;
-  const style = {
-    backgroundColor: color,
-  };
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  return <BaseSpin {...props} count={0} style={style} uniqueClassName={spinStyles.pulse} />;
-};
-
-const Ring = (props: SpinProps) => {
-  const { size = 40, color, jssStyle, style: styleProp = {} } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  const { value, unit } = formatSize(size);
-  const style = {
-    ...styleProp,
-    borderWidth: value / 10 + unit,
-    borderLeftColor: color,
-    borderRightColor: color,
-    borderBottomColor: color,
+  const dots = (count: number, diameter?: string, animation?: string) => {
+    // WebKit rejects CSS functions in SVG length attributes.
+    const dimensions = { width: diameter, height: diameter };
+    const svgProps = diameter?.startsWith('calc(') ? { style: dimensions } : dimensions;
+    return Array.from({ length: count }, (_, index) => (
+      <div key={index} className={classNames(classes.item, animation)}>
+        <svg {...svgProps} viewBox='0 0 100 100'>
+          <circle fill={color} cx={50} cy={50} r={50} />
+        </svg>
+      </div>
+    ));
   };
 
-  return <BaseSpin {...props} count={0} style={style} uniqueClassName={spinStyles.ring} />;
-};
-
-const ThreeBounce = (props: SpinProps) => {
-  const { size = 40, jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  const { value, unit } = formatSize(size);
-  return (
-    <BaseSpin
-      {...props}
-      count={3}
-      itemSize={value / 2 + unit}
-      style={{ width: value * 2 + unit, height: 'auto' }}
-      uniqueClassName={spinStyles.threeBounce}
-      render={renderSvgItem}
-    />
-  );
-};
-
-const Wave = (props: SpinProps) => {
-  const { size = 40, jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  const { value, unit } = formatSize(size);
-  let width = value / 7;
-  let margin: string | number = value / 20;
-
-  if (unit === 'px') {
-    width = Math.floor(width);
-    margin = Math.ceil(margin) + unit;
-  } else {
-    margin = '2px';
+  switch (name) {
+    case 'default': {
+      // With no explicit size, let the stylesheet size the spokes proportionally.
+      const thickness = value / 12.5;
+      const width =
+        size === undefined || expression || unit === '%'
+          ? undefined
+          : (unit === 'px' ? Math.ceil(thickness) : thickness) + unit;
+      return wrapper(
+        classes.default,
+        Array.from({ length: 12 }, (_, index) => (
+          <div key={index} className={classNames(classes.item)}>
+            <div style={{ backgroundColor: color, width, borderRadius: width }} />
+          </div>
+        )),
+      );
+    }
+    case 'chasing-dots':
+      return wrapper(classes.chasingDots, dots(2));
+    case 'four-dots':
+      return wrapper(classes.fourDots, dots(4));
+    case 'cube-grid':
+      return wrapper(classes.cubeGrid, blocks(9));
+    case 'double-bounce':
+      return wrapper(classes.doubleBounce, blocks(2));
+    case 'fading-circle':
+    case 'scale-circle':
+      return wrapper(
+        classes.fadingCircle,
+        dots(
+          12,
+          (value / 7).toFixed(3) + unit,
+          name === 'scale-circle' ? classes.scaleCircle : classes.fade,
+        ),
+      );
+    case 'plane':
+    case 'pulse':
+      return wrapper(classes[name], undefined, { backgroundColor: color });
+    case 'ring':
+      return wrapper(classes.ring, undefined, {
+        ...style,
+        borderWidth: value / 10 + unit,
+        borderLeftColor: color,
+        borderRightColor: color,
+        borderBottomColor: color,
+      });
+    case 'three-bounce':
+      return wrapper(
+        classes.threeBounce,
+        dots(3, expression ? `calc(${size} / 2)` : value / 2 + unit),
+        {
+          width: expression ? `calc(${size} * 2)` : value * 2 + unit,
+          height: 'auto',
+        },
+      );
+    case 'wave':
+      return wrapper(
+        classes.wave,
+        blocks(5, {
+          width: (unit === 'px' ? Math.floor(value / 7) : value / 7) + unit,
+          marginRight: unit === 'px' ? Math.ceil(value / 20) + unit : '2px',
+        }),
+      );
+    case 'chasing-ring':
+      return wrapper(
+        classes.chasingRing,
+        blocks(4, {
+          borderWidth: value / 10 + unit,
+          borderTopColor: color,
+          backgroundColor: 'transparent',
+        }),
+      );
+    default:
+      return null;
   }
-
-  return (
-    <BaseSpin
-      {...props}
-      itemStyle={{ width: width + unit, marginRight: margin }}
-      count={5}
-      uniqueClassName={spinStyles.wave}
-      render={renderSimpleItem}
-    />
-  );
 };
 
-const ChasingRing = (props: SpinProps) => {
-  const { size = 40, color, jssStyle } = props;
-  const spinStyles = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  const { value, unit } = formatSize(size);
-  const borderWidth = `${value / 10}${unit}`;
-  const style = { borderWidth, borderTopColor: color, backgroundColor: 'transparent' };
-
-  return (
-    <BaseSpin
-      {...props}
-      count={4}
-      itemStyle={style}
-      uniqueClassName={spinStyles.chasingRing}
-      render={renderSimpleItem}
-    />
-  );
-};
-
-export default {
-  plane: Plane,
-  pulse: Pulse,
-  ring: Ring,
-  wave: Wave,
-  default: Default,
-  'chasing-ring': ChasingRing,
-  'chasing-dots': ChasingDots,
-  'cube-grid': CubeGrid,
-  'double-bounce': DoubleBounce,
-  'fading-circle': FadingCircle,
-  'four-dots': FourDots,
-  'scale-circle': ScaleCircle,
-  'three-bounce': ThreeBounce,
-};
+export default Indicator;
