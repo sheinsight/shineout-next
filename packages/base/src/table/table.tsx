@@ -267,7 +267,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
       cancelFunc1?.();
       cancelFunc2?.();
     };
-  }, [theadRef.current, tfootRef.current]);
+  }, [theadRef.current, tfootRef.current, !!props.sticky, props.hideHeader]);
 
   const virtualInfo = useTableVirtual({
     virtual: props.virtual,
@@ -282,7 +282,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     innerRef: tbodyRef,
     scrollLeft: props.scrollLeft,
     isRtl,
-    theadHeight,
+    theadHeight: props.sticky || props.hideHeader ? 0 : theadHeight,
     tfootHeight,
     virtualScrollContainer: props.virtualScrollContainer,
     tableRef: tableRef,
@@ -715,6 +715,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
             // 原先这里对 tbody 做 useResize 监听，tbody 尺寸变化后会额外触发整表重渲染，已移除
             scrollHeight={virtual ? virtualInfo.scrollHeight : 0}
             onScroll={handleVirtualScroll}
+            onViewportHeightChange={virtual ? virtualInfo.setViewportHeight : undefined}
             defaultHeight={context.emptyHeight}
             isScrollY={isScrollY}
             isScrollX={isScrollX}
