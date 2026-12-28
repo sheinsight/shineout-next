@@ -156,6 +156,20 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     onViewportWidthChange: isVirtualColumnEnabled ? columnInfo.handleScroll : undefined,
   });
 
+  const previousWidth = useRef(props.width);
+  useLayoutEffect(() => {
+    if (!isVirtualColumnEnabled) return;
+    if (!scrolling && previousWidth.current !== props.width) {
+      previousWidth.current = props.width;
+      // 总宽变化时，先释放旧的实测宽度，允许表格重新收缩或拉伸。
+      layoutFunc.resetColGroup(true);
+    }
+  }, [isVirtualColumnEnabled, props.width, scrolling]);
+
+  useLayoutEffect(() => {
+    if (isVirtualColumnEnabled) columnInfo.syncColgroup(colgroup);
+  }, [isVirtualColumnEnabled, colgroup]);
+
   // 注册 floatLeft/floatRight 的 CSS class 名，供 checkFloat 直接操作 DOM
   registerFloatClass(tableClasses.floatLeft, tableClasses.floatRight);
 
