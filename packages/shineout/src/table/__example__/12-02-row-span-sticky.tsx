@@ -2,11 +2,11 @@
  * cn - 合并行吸附
  *    -- 虚拟列表下，给设置了 `rowSpan` 的 column 加上 `rowSpanSticky`，该列合并单元格的内容在纵向滚动时会吸附在可视区域内，不再随行滚出视口，直到合并范围结束。多列同时设置时各自独立吸附。示例同时包含合并的选择列和左右固定列
  *    -- 合并单元格内容比可视区域还高时，无法同时完整展示，此时先随行正常滚动，内容底部到达可视区底部后再吸附（向上滚动同理），保证内容始终可以被完整浏览
- *    -- `rowSpanSticky` 也可以传入 `{ top, bottom }` 自定义吸附的上下内缩偏移量（px）。示例给「主信息」列设置了 `{ top: 24, bottom: 24 }`，「状态」列设置了 `{ top: 60 }`，「标签信息」列为 `true`（默认 0），滚动时可对比不同偏移效果
+ *    -- `rowSpanSticky` 也可以传入 `{ top, bottom }` 自定义吸附的上下内缩偏移量（px），未传时默认取单元格的上下内边距（常规尺寸为 8px）。示例给「主信息」列设置了 `{ top: 24, bottom: 24 }`，「状态」列设置了 `{ top: 60 }`，「标签信息」列为 `true`（默认 8px），滚动时可对比不同偏移效果
  * en - Sticky merged cell
  *    -- In a virtual table, add `rowSpanSticky` to a column that has `rowSpan`, and the content of its merged cell stays inside the visible area while scrolling vertically, until the merged range ends. Multiple columns stick independently. The example also contains a merged checkbox column and columns fixed to both sides
  *    -- If the merged content is taller than the visible area, it scrolls with the rows first and sticks once its bottom reaches the bottom of the visible area (and the same in reverse when scrolling up), so the whole content can always be browsed
- *    -- `rowSpanSticky` also accepts `{ top, bottom }` to customize the sticky top/bottom inset offsets (in px). In this example, the main info column uses `{ top: 24, bottom: 24 }`, the status column uses `{ top: 60 }`, and the tag column uses `true` (default 0) so you can compare the offsets while scrolling
+ *    -- `rowSpanSticky` also accepts `{ top, bottom }` to customize the sticky top/bottom inset offsets (in px), defaulting to the cell's vertical padding (8px for default size). In this example, the main info column uses `{ top: 24, bottom: 24 }`, the status column uses `{ top: 60 }`, and the tag column uses `true` (default 8px) so you can compare the offsets while scrolling
  */
 import React, { useState } from 'react';
 import { Table, Tag, TYPE } from 'shineout';

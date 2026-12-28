@@ -13,13 +13,31 @@ export const ROW_SPAN_STICKY_BOTTOM_ATTR = 'data-sticky-bottom';
 
 export function getRowSpanStickyOffset(
   rowSpanSticky?: boolean | { top?: number; bottom?: number },
-): { top: number; bottom: number } {
+): { top?: number; bottom?: number } {
   if (!rowSpanSticky || typeof rowSpanSticky !== 'object') {
-    return { top: 0, bottom: 0 };
+    return {};
   }
   return {
-    top: rowSpanSticky.top ?? 0,
-    bottom: rowSpanSticky.bottom ?? 0,
+    top: rowSpanSticky.top,
+    bottom: rowSpanSticky.bottom,
+  };
+}
+
+function parseAttrNumber(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null;
+  const num = Number(raw);
+  return Number.isNaN(num) ? null : num;
+}
+
+// 未显式传入 top / bottom 时，默认取单元格自身的 paddingTop / paddingBottom（常规尺寸为 8px）
+function resolveStickyOffsets(wrapper: HTMLElement, td: HTMLElement | null) {
+  const parsedTop = parseAttrNumber(wrapper.getAttribute(ROW_SPAN_STICKY_TOP_ATTR));
+  const parsedBottom = parseAttrNumber(wrapper.getAttribute(ROW_SPAN_STICKY_BOTTOM_ATTR));
+  const style =
+    td && (parsedTop === null || parsedBottom === null) ? window.getComputedStyle(td) : null;
+  return {
+    topOffset: parsedTop ?? (parseFloat(style?.paddingTop || '') || 0),
+    bottomOffset: parsedBottom ?? (parseFloat(style?.paddingBottom || '') || 0),
   };
 }
 
@@ -105,8 +123,7 @@ export function updateRowSpanSticky(options: RowSpanStickyOptions) {
     const td = wrapper.closest('td');
     if (!td) return;
 
-    const topOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_TOP_ATTR)) || 0;
-    const bottomOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_BOTTOM_ATTR)) || 0;
+    const { topOffset, bottomOffset } = resolveStickyOffsets(wrapper, td);
     const viewTop = baseViewTop + topOffset;
     const viewBottom = baseViewBottom - bottomOffset;
     const viewHeight = viewBottom - viewTop;
@@ -175,8 +192,7 @@ export function updateNativeRowSpanSticky(options: NativeRowSpanStickyOptions) {
   const baseViewHeight = scrollEl.clientHeight - headerHeight - footerHeight;
   const tops: number[] = [];
   wrappers.forEach((wrapper) => {
-    const topOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_TOP_ATTR)) || 0;
-    const bottomOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_BOTTOM_ATTR)) || 0;
+    const { topOffset, bottomOffset } = resolveStickyOffsets(wrapper, wrapper.closest('td'));
     const viewHeight = baseViewHeight - topOffset - bottomOffset;
     tops.push(headerHeight + topOffset + Math.min(0, viewHeight - wrapper.offsetHeight));
   });

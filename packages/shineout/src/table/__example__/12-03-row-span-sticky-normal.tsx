@@ -2,11 +2,11 @@
  * cn -
  *    -- 非虚拟列表下同样支持 `rowSpanSticky`。表格设置固定高度，表体内部滚动时，合并单元格的内容会吸附在表头下方的可视区域内
  *    -- 合并单元格内容比可视区域还高时，先随行正常滚动，内容底部到达可视区底部后再吸附
- *    -- 示例给「主信息」列设置了 `{ top: 24, bottom: 24 }`，「状态」列设置了 `{ top: 60 }`，「标签信息」列为 `true`（默认 0）
+ *    -- 示例给「主信息」列设置了 `{ top: 24, bottom: 24 }`，「状态」列设置了 `{ top: 60 }`，「标签信息」列为 `true`（默认取单元格上下内边距，常规尺寸为 8px）
  * en -
  *    -- `rowSpanSticky` also works without virtual scroll. With a fixed table height, the content of a merged cell stays inside the visible area below the header while the body scrolls
  *    -- If the merged content is taller than the visible area, it scrolls with the rows first and sticks once its bottom reaches the bottom of the visible area
- *    -- In this example, the main info column uses `{ top: 24, bottom: 24 }`, the status column uses `{ top: 60 }`, and the tag column uses `true` (default 0)
+ *    -- In this example, the main info column uses `{ top: 24, bottom: 24 }`, the status column uses `{ top: 60 }`, and the tag column uses `true` (defaults to cell vertical padding, 8px for default size)
  */
 import React from 'react';
 import { Table, Tag, TYPE } from 'shineout';

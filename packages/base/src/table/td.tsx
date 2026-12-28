@@ -67,8 +67,8 @@ export default function Td(props: TdProps): JSX.Element {
   const stickyOffset = props.stickyRowSpan ? getRowSpanStickyOffset(col.rowSpanSticky) : undefined;
   const stickyOffsetAttrs = stickyOffset
     ? {
-        [ROW_SPAN_STICKY_TOP_ATTR]: stickyOffset.top || undefined,
-        [ROW_SPAN_STICKY_BOTTOM_ATTR]: stickyOffset.bottom || undefined,
+        [ROW_SPAN_STICKY_TOP_ATTR]: stickyOffset.top,
+        [ROW_SPAN_STICKY_BOTTOM_ATTR]: stickyOffset.bottom,
       }
     : undefined;
 
