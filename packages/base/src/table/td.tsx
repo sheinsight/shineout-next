@@ -6,6 +6,9 @@ import {
   ROW_SPAN_STICKY_BEFORE_ATTR,
   ROW_SPAN_STICKY_AFTER_ATTR,
   ROW_SPAN_STICKY_NATIVE_ATTR,
+  ROW_SPAN_STICKY_TOP_ATTR,
+  ROW_SPAN_STICKY_BOTTOM_ATTR,
+  getRowSpanStickyOffset,
   RowSpanStickyMode,
 } from './row-span-sticky';
 
@@ -61,6 +64,13 @@ export default function Td(props: TdProps): JSX.Element {
   } = props;
 
   const content = renderContent(props.col, props.data);
+  const stickyOffset = props.stickyRowSpan ? getRowSpanStickyOffset(col.rowSpanSticky) : undefined;
+  const stickyOffsetAttrs = stickyOffset
+    ? {
+        [ROW_SPAN_STICKY_TOP_ATTR]: stickyOffset.top,
+        [ROW_SPAN_STICKY_BOTTOM_ATTR]: stickyOffset.bottom,
+      }
+    : undefined;
 
   return (
     <td
@@ -77,7 +87,10 @@ export default function Td(props: TdProps): JSX.Element {
       onClick={onClick}
     >
       {props.stickyRowSpan === 'native' ? (
-        <div {...{ [ROW_SPAN_STICKY_NATIVE_ATTR]: 'true' }} style={nativeStickyStyle}>
+        <div
+          {...{ [ROW_SPAN_STICKY_NATIVE_ATTR]: 'true', ...stickyOffsetAttrs }}
+          style={nativeStickyStyle}
+        >
           {content}
         </div>
       ) : props.stickyRowSpan === 'virtual' ? (
@@ -89,6 +102,7 @@ export default function Td(props: TdProps): JSX.Element {
               [ROW_SPAN_STICKY_ATTR]: 'true',
               [ROW_SPAN_STICKY_BEFORE_ATTR]: props.stickyBefore || 0,
               [ROW_SPAN_STICKY_AFTER_ATTR]: props.stickyAfter || 0,
+              ...stickyOffsetAttrs,
             }}
             style={stickyContentStyle}
           >
