@@ -121,12 +121,19 @@ const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
     const scrollTarget =
       container === document.documentElement || container === document.body ? window : container;
     scrollTarget.addEventListener('scroll', handleExternalScroll, { passive: true });
-    handleExternalScroll();
     return () => {
       scrollTarget.removeEventListener('scroll', handleExternalScroll);
-      if (heightSyncTimer.current) clearTimeout(heightSyncTimer.current);
     };
   }, [props.disabled, props.dataLength]);
+
+  useEffect(() => {
+    if (props.disabled) return;
+    handleExternalScroll();
+    return () => {
+      if (stickyCompensationTimer.current) clearTimeout(stickyCompensationTimer.current);
+      if (heightSyncTimer.current) clearTimeout(heightSyncTimer.current);
+    };
+  }, [props.disabled, props.dataLength, props.scrollHeight]);
 
   // 动态控制 overflowX：当 table 仅因亚像素舍入比容器宽 1px 时隐藏滚动条，
   // 容器真正变小（如 resize）需要横滚时恢复 auto

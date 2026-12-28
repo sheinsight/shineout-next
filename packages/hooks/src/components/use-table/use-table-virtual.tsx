@@ -38,6 +38,7 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
   const [scrollHeight, setHeight] = useState(defaultScrollHeight);
   const [startIndex, setStartIndex] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
 
   // TODO: 尝试垂直滚动采用延迟销毁 + 操作dom transform方案提升性能？
   // const setTop = (v: number) => {
@@ -161,9 +162,17 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
   // }
 
   const maxIndex = Math.max(props.data.length - rowsInView, 0);
-  const scrollContainerHeight = Math.max(props.scrollRef.current?.clientHeight || 0, 200);
+  const scrollContainerHeight = rowSpanInfo ? Math.max(props.scrollRef.current?.clientHeight || 0, 200) : 0;
   const updateIndexAndTopFromTop = (scrollTop: number, fromDrag?: boolean) => {
     if (props.disabled) return;
+    // 固定行高且无合并行时可直接定位，不必从首行逐行累加。
+    if (strictRowHeight && !rowSpanInfo) {
+      const index = Math.max(0, Math.min(maxIndex, Math.floor(scrollTop / strictRowHeight)));
+      context.rowSpanRows = 0;
+      if (index !== startIndex) setStartIndex(index);
+      setTop(scrollTop - index * strictRowHeight);
+      return;
+    }
     let sum = 0;
     let currentIndex = 0;
     let top = 0;
@@ -209,7 +218,7 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
       setStartIndex(currentIndex);
 
       // startIndex处于上方某个合并行的中间一行时，可能引起translate闪烁
-      if(rowSpanInfo && !fromDrag && startIndex < currentIndex){
+      if (rowSpanInfo && !fromDrag && startIndex < currentIndex && currentIndex - startIndex < rowsInView) {
         context.autoAddRows = currentIndex - startIndex
         setTimeout(() => {
           context.autoAddRows = 0
@@ -335,25 +344,6 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
   }, [props.scrollLeft]);
 
   useEffect(() => {
-    const scrollRefHeight = props.scrollRef.current ? props.scrollRef.current.clientHeight : 0;
-    const tableRefHeight = props.innerRef.current ? props.innerRef.current.clientHeight : 0;
-    const remainHeight = scrollRefHeight - tableRefHeight;
-    if (remainHeight > 0) {
-      let addonHeight = 0;
-      let addonCount = 0;
-      for (let i = startIndex + rowsInView; i < props.data.length; i++) {
-        const height = strictRowHeight || context.cachedHeight[i] || props.rowHeight;
-        addonHeight += height;
-        addonCount += 1;
-        if (addonHeight >= remainHeight + (strictRowHeight || context.cachedHeight[0])) break;
-      }
-      if (addonCount > 0) {
-        context.autoAddRows = addonCount;
-      }
-    }
-  }, [props.data.length]);
-
-  useEffect(() => {
     // 记录preIndex
     context.preIndex = startIndex;
   }, [startIndex]);
@@ -379,7 +369,31 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
   useEffect(() => {
     if (props.disabled) return;
     setHeight(getContentHeight(props.data.length - 1));
-  }, [props.data.length, props.theadHeight, props.tfootHeight]);
+  }, [
+    props.disabled,
+    props.data.length,
+    props.theadHeight,
+    props.tfootHeight,
+    props.rowHeight,
+    strictRowHeight,
+  ]);
+
+  // 行高变化不会触发原生 scroll，按当前像素位置同步首行和行内偏移。
+  useEffect(() => {
+    if (props.disabled) return;
+    if (strictRowHeight) context.cachedHeight = [];
+    context.autoAddRows = 0;
+    const el = props.scrollRef.current;
+    if (!el || props.virtualScrollContainer) return;
+    const max = Math.max(0, getContentHeight(props.data.length - 1) - el.clientHeight);
+    updateIndexAndTopFromTop(Math.min(el.scrollTop, max));
+    return () => {
+      // 旧行高下的拖动比例和滚动回调不能应用到新的高度。
+      clearTimeout(context.rateTimer);
+      context.heightCallback = null;
+      context.shouldUpdateHeight = true;
+    };
+  }, [props.disabled, props.rowHeight, strictRowHeight]);
 
   useEffect(() => {
     if (props.disabled) return;
@@ -387,18 +401,33 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
       const cb = context.heightCallback;
       cb();
       setTimeout(() => {
-        context.heightCallback = null;
+        if (context.heightCallback === cb) context.heightCallback = null;
       }, 300);
     }
   }, [scrollHeight]);
 
-  const finalRowsInView = rowsInView + context.rowSpanRows + context.autoAddRows;
+  // 容器拉高、行高变小或首行只显示一部分时，补足当前可见区域。
+  // 合并行滚动时临时保留的行数与视口补行分别计算。
+  let finalRowsInView = rowsInView + context.rowSpanRows + context.autoAddRows;
+  if (!props.disabled && !props.virtualScrollContainer && viewportHeight > 0) {
+    const required = viewportHeight - props.theadHeight - props.tfootHeight + innerTop;
+    let visibleRows = 0;
+    if (strictRowHeight) {
+      visibleRows = Math.ceil(required / strictRowHeight);
+    } else {
+      let height = 0;
+      while (height < required && startIndex + visibleRows < props.data.length) {
+        height += context.cachedHeight[startIndex + visibleRows] || props.rowHeight;
+        visibleRows++;
+      }
+    }
+    finalRowsInView = Math.max(finalRowsInView, visibleRows);
+  }
 
   const renderData = useMemo(() => {
     if (props.disabled) return props.data;
-    return [...props.data].slice(startIndex, startIndex + finalRowsInView);
-  }
-  , [props.data, props.disabled, startIndex, finalRowsInView]);
+    return props.data.slice(startIndex, startIndex + finalRowsInView);
+  }, [props.data, props.disabled, startIndex, finalRowsInView]);
 
   const translateStyle = useMemo(() => {
     // if (props.virtual === 'lazy') return 'translate3d(0, 0, 0)';
@@ -427,6 +456,7 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
 
   return {
     scrollHeight,
+    setViewportHeight,
     startIndex,
     translateStyle,
     data: renderData,

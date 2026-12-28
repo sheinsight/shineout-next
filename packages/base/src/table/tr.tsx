@@ -120,6 +120,7 @@ const Tr = (props: TrProps) => {
   });
 
   useEffect(setVirtualRowHeight, [
+    props.strictRowHeight,
     props.expanded,
     props.rowIndex,
     props.bodyScrollWidth,
