@@ -7,6 +7,21 @@ export const ROW_SPAN_STICKY_NATIVE_ATTR = 'data-sticky-rowspan-native';
 // 合并范围在虚拟窗口之外（上方/下方）还有多少行未渲染
 export const ROW_SPAN_STICKY_BEFORE_ATTR = 'data-sticky-before';
 export const ROW_SPAN_STICKY_AFTER_ATTR = 'data-sticky-after';
+// 自定义吸附偏移量（相对表体可视区上下边界的内缩 px）
+export const ROW_SPAN_STICKY_TOP_ATTR = 'data-sticky-top';
+export const ROW_SPAN_STICKY_BOTTOM_ATTR = 'data-sticky-bottom';
+
+export function getRowSpanStickyOffset(
+  rowSpanSticky?: boolean | { top?: number; bottom?: number },
+): { top: number; bottom: number } {
+  if (!rowSpanSticky || typeof rowSpanSticky !== 'object') {
+    return { top: 0, bottom: 0 };
+  }
+  return {
+    top: rowSpanSticky.top ?? 0,
+    bottom: rowSpanSticky.bottom ?? 0,
+  };
+}
 
 type RowSpanFn = (prev: any, next: any) => boolean;
 
@@ -81,15 +96,20 @@ export function updateRowSpanSticky(options: RowSpanStickyOptions) {
   if (!wrappers.length) return;
 
   const scrollRect = scrollEl.getBoundingClientRect();
-  const viewTop = scrollRect.top + headerHeight;
-  const viewBottom = scrollRect.top + scrollEl.clientHeight - footerHeight;
-  const viewHeight = viewBottom - viewTop;
+  const baseViewTop = scrollRect.top + headerHeight;
+  const baseViewBottom = scrollRect.top + scrollEl.clientHeight - footerHeight;
 
   // 先统一读取再统一写入，避免读写交替触发多次强制布局
   const results: { wrapper: HTMLElement; offset: number }[] = [];
   wrappers.forEach((wrapper) => {
     const td = wrapper.closest('td');
     if (!td) return;
+
+    const topOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_TOP_ATTR)) || 0;
+    const bottomOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_BOTTOM_ATTR)) || 0;
+    const viewTop = baseViewTop + topOffset;
+    const viewBottom = baseViewBottom - bottomOffset;
+    const viewHeight = viewBottom - viewTop;
 
     const height = wrapper.offsetHeight;
     const before = Number(wrapper.getAttribute(ROW_SPAN_STICKY_BEFORE_ATTR)) || 0;
@@ -152,10 +172,13 @@ export function updateNativeRowSpanSticky(options: NativeRowSpanStickyOptions) {
   // 开启 sticky 表头时表头在滚动区域之外，table 里没有 thead，高度自然为 0
   const headerHeight = tableEl.tHead ? tableEl.tHead.offsetHeight : 0;
   const footerHeight = tableEl.tFoot ? tableEl.tFoot.offsetHeight : 0;
-  const viewHeight = scrollEl.clientHeight - headerHeight - footerHeight;
+  const baseViewHeight = scrollEl.clientHeight - headerHeight - footerHeight;
   const tops: number[] = [];
   wrappers.forEach((wrapper) => {
-    tops.push(headerHeight + Math.min(0, viewHeight - wrapper.offsetHeight));
+    const topOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_TOP_ATTR)) || 0;
+    const bottomOffset = Number(wrapper.getAttribute(ROW_SPAN_STICKY_BOTTOM_ATTR)) || 0;
+    const viewHeight = baseViewHeight - topOffset - bottomOffset;
+    tops.push(headerHeight + topOffset + Math.min(0, viewHeight - wrapper.offsetHeight));
   });
   wrappers.forEach((wrapper, i) => {
     const top = `${tops[i]}px`;
