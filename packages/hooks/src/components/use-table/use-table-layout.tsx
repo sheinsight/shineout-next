@@ -57,6 +57,7 @@ export interface UseTableLayoutProps
   tableElRef?: React.RefObject<HTMLElement>;
   isRtl?: boolean;
   scrolling?: boolean;
+  onViewportWidthChange?: (info: { scrollLeft: number }) => void;
 }
 
 const useTableLayout = (props: UseTableLayoutProps) => {
@@ -331,12 +332,17 @@ const useTableLayout = (props: UseTableLayoutProps) => {
   });
 
   // 页面resize
-  const handleResize = usePersistFn((_, dir: { x: boolean; y: boolean; sX: boolean }) => {
+  const handleResize = usePersistFn((_, dir?: { x: boolean; y: boolean; sX: boolean }) => {
+    const previousWidth = context.clientWidth;
     checkScroll();
     syncScrollWidth();
-    if (dir.x) {
+    if (dir?.x || previousWidth !== context.clientWidth) {
       //table 宽度发生变化的时候, 需要同步 colgroup 宽度 给拖拽列或者固定列使用
       resetColGroup();
+      // 列宽未变时，容器扩缩也会改变可见列范围，且不会触发滚动事件。
+      if (scrollRef.current) {
+        props.onViewportWidthChange?.({ scrollLeft: scrollRef.current.scrollLeft });
+      }
     }
   });
 

@@ -153,6 +153,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
     width: props.width,
     isRtl,
     scrolling: isVirtualColumnEnabled && scrolling,
+    onViewportWidthChange: isVirtualColumnEnabled ? columnInfo.handleScroll : undefined,
   });
 
   // 注册 floatLeft/floatRight 的 CSS class 名，供 checkFloat 直接操作 DOM
