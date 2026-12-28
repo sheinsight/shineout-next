@@ -1,3 +1,8 @@
+## 3.10.5-beta.14
+2026-12-28
+### 🆕 Feature
+- `Table` 的 `columns.rowSpanSticky` 支持传入 `{ top, bottom }` 自定义吸附偏移量，默认取单元格上下内边距 ([#1881](https://github.com/sheinsight/shineout-next/pull/1881))
+
 ## 3.10.5-beta.13
 2026-12-24
 ### 🆕 Feature
