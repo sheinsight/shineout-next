@@ -1,9 +1,7 @@
 import token, { getTokenName } from '@sheinx/theme';
 import { TableClasses } from '@sheinx/base';
 import { JsStyles } from '../jss-style';
-import { customScrollBar } from '../mixin';
 
-const cellBaseIndex = 4;
 const fixedIndex = 6;
 const resizeIndex = 8;
 const fixedFixedIndex = 10;
@@ -71,7 +69,6 @@ const tableStyle: JsStyles<TableClassType> = {
         verticalAlign: 'middle',
         background: token.tableTheadBackgroundColor,
         color: token.tableTheadFontColor,
-        boxSizing: 'border-box',
         fontWeight: token.tableTheadFontWeight,
         fontSize: token.tableTheadFontSize,
       },
@@ -238,7 +235,9 @@ const tableStyle: JsStyles<TableClassType> = {
   scrollY: {
     '&$headWrapper, &$footWrapper': {
       overflow: 'hidden scroll',
-      ...customScrollBar({ background: 'transparent' }),
+      // A non-auto scrollbar-color would override custom scrollbar widths
+      // in Chromium, misaligning fixed columns with the table body.
+      '&::-webkit-scrollbar': { background: 'transparent' },
     },
     '&$overlayScrollbar$headWrapper, &$overlayScrollbar$footWrapper': {
       overflow: 'hidden',

@@ -5,11 +5,9 @@ import { JsStyles } from '../jss-style';
 
 const animations = {
   '@keyframes appear': {
-    '0%': { transform: 1 },
     '25%': { opacity: 0.5 },
     '50%': { opacity: 1 },
     '75%': { opacity: 0.5 },
-    '100%': { transform: 1 },
   },
 };
 
