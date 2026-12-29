@@ -26,7 +26,7 @@ const treeTokens: TreeTokens = {
   treeContentActiveBackgroundColor: 'Brand-1',
   treeContentActiveFontColor: 'Brand-6',
   treeContentActiveBorderRadius: 'Radius-lesser',
-  treeContentDisabledBackgroundColor: 'Transprent',
+  treeContentDisabledBackgroundColor: 'Transparent',
   treeContentDisabledFontColor: 'Neutral-text-5',
   treeContentBorderRadius: 'Radius-lesser',
   treeDragBorderColor: 'Brand-6',

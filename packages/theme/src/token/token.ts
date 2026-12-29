@@ -301,6 +301,47 @@ const Token: Tokens = {
   'Size-28': '56px',
 };
 
+// Public aliases used by useToken. Descriptions and locked entries stay in the design source.
+export const colorAliases = {
+  colorPrimaryBg: 'Brand-1',
+  colorPrimaryFocus: 'Brand-2',
+  colorPrimaryDisabled: 'Brand-3',
+  colorPrimaryHover: 'Brand-5',
+  colorPrimary: 'Brand-6',
+  colorPrimaryActive: 'Brand-7',
+  backgroundLayout: 'Background-layout',
+  backgroundPopup: 'Background-popup',
+  colorDangerBg: 'Danger-1',
+  colorDangerFocus: 'Danger-2',
+  colorDangerDisabled: 'Danger-3',
+  colorDangerHover: 'Danger-5',
+  colorDanger: 'Danger-6',
+  colorDangerActive: 'Danger-7',
+  colorSuccessBg: 'Success-1',
+  colorSuccessFocus: 'Success-2',
+  colorSuccessDisabled: 'Success-3',
+  colorSuccessHover: 'Success-5',
+  colorSuccess: 'Success-6',
+  colorSuccessActive: 'Success-7',
+  colorWarningBg: 'Warning-1',
+  colorWarningFocus: 'Warning-2',
+  colorWarningDisabled: 'Warning-3',
+  colorWarningHover: 'Warning-5',
+  colorWarning: 'Warning-6',
+  colorWarningActive: 'Warning-7',
+  colorText: 'Neutral-text-5',
+  colorTextSecondary: 'Neutral-text-4',
+  colorTextTertiary: 'Neutral-text-3',
+  colorTextDisabled: 'Neutral-text-2',
+  colorBorderDisabled: 'Neutral-border-2',
+  colorBorder: 'Neutral-border-1',
+  colorFillActive: 'Neutral-fill-4',
+  colorFillHover: 'Neutral-fill-3',
+  colorFillDisabled: 'Neutral-fill-2',
+  colorWhiteBg: 'Neutral-fill-1',
+  colorMaskFill: 'Mask-fill-1',
+};
+
 // @ts-ignore
 const CommonToken: Tokens = {};
 

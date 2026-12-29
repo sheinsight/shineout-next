@@ -126,7 +126,7 @@ const treeSelectTokenExtraValue = {
     },
     disabled: {
       font: { color: 'Neutral-text-2' },
-      background: { color: 'Transprent' },
+      background: { color: 'Transparent' },
       hover: {
         background: { color: 'Neutral-fill-2' },
       },

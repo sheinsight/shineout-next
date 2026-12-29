@@ -62,7 +62,7 @@ const treeSelectTokens: TreeSelectTokens = {
   treeSelectContentActiveFontColor: 'Brand-6',
   treeSelectContentActiveBackgroundColor: 'Brand-1',
   treeSelectContentDisabledFontColor: 'Neutral-text-2',
-  treeSelectContentDisabledBackgroundColor: 'Transprent',
+  treeSelectContentDisabledBackgroundColor: 'Transparent',
   treeSelectContentDisabledHoverBackgroundColor: 'Neutral-fill-2',
   treeSelectOptionHeight: 'Size-16',
   treeSelectOptionPaddingX: 'Spacing-4',

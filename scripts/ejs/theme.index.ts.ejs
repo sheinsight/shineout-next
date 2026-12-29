@@ -1,5 +1,6 @@
 import { Tokens as TokenType } from './token/type';
 import CommonTokenMap, { CommonToken } from './token/token';
+import { createVariables } from './token/variables';
 import DarkTokens from './token/dark';
 import setToken from './utils/token-setter';
 import { setConfig } from './config';
@@ -7,27 +8,24 @@ import { setConfig } from './config';
 <% const tokens = [] -%>
 <% files.forEach(function (file, i) { -%>
     <% const Comp= getComponentName(file) -%>
-    import <%- Comp %>, { <%- Comp %> as default<%- Comp %> } from './<%= file %>';
+    import <%- Comp %> from './<%= file %>/<%= file %>';
     import {  <%- Comp %>Tokens } from './<%= file %>/type';
 
     <%  tokens.push(Comp+'Tokens') -%>
 <% }) -%>
 export type ThemeTokens = <%- tokens.join(' & ') %>;
 
-const Tokens: ThemeTokens = {
-    ...CommonTokenMap,
+// Keep raw aliases available to consumers of the named export. Builds using
+// only the CSS variables can skip constructing this intermediate object.
+const ComponentTokenMap: ThemeTokens = /* @__PURE__ */ (() => ({
 <% files.forEach(function (file, i) { -%>
     <% const Comp= getComponentName(file) -%>
     ...<%- Comp -%>,
 <% }) -%>
-};
+}))();
 
-const ComponentTokenMap: ThemeTokens = {
-<% files.forEach(function (file, i) { -%>
-    <% const Comp= getComponentName(file) -%>
-    ...default<%- Comp -%>,
-<% }) -%>
-};
+const componentGroups: Partial<ThemeTokens>[] = [<%- files.map(getComponentName).join(', ') %>];
+const Tokens: ThemeTokens = createVariables(CommonTokenMap, componentGroups);
 
 export type { TokenType };
 export * from './hooks';
