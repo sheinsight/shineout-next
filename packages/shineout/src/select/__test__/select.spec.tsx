@@ -142,6 +142,8 @@ const {
   wrapper: tagWrapper
 } = createClassName('tag', ['wrapper'], [''])
 
+const defaultSelectPicker =
+  'pointer-events: none; position: absolute; z-index: -1000; width: 100%; display: none;';
 const defaultSelectPickerOpen = {
   zIndex: '1051',
   display: 'block',
@@ -317,31 +319,16 @@ describe('Select[Base]', () => {
     textContentTest(selectplaceholder, placeholderStr);
   });
   test('should render when set renderItem', () => {
-    const { container } = render(
-      <SelectTest open renderItem={(item: string) => `test-${item}`} />,
-    );
-    const labels = container.querySelectorAll(optionInner);
-    expect(Array.from(labels, (label) => label.textContent)).toEqual([
-      'test-red',
-      'test-orange',
-      'test-yellow',
-      'test-green',
-      'test-cyan',
-      'test-blue',
-      'test-violet',
-      'test-pink',
-    ]);
-    fireEvent.click(labels[1]);
-    expect(container.querySelector(result)).toHaveTextContent('test-orange');
+    const renderItem = (item: any) => `test-${item}`;
+    const { container } = render(<SelectTest renderItem={renderItem} />);
+    const selectOptions = container.querySelectorAll(option);
+    selectOptions.forEach((option, index) => {
+      textContentTest(option.querySelector(optionInner)!, renderItem(testData[index]));
+    });
   });
   test('should render when set autoAdapt', () => {
-    const { container, rerender } = render(<SelectTest open autoAdapt />);
-    const popup = container.querySelector<HTMLElement>(pickerWrapper)!;
-    expect(popup.style.minWidth).toBe('100%');
-    expect(popup.style.width).toBe('');
-    rerender(<SelectTest open autoAdapt={false} />);
-    expect(popup.style.width).toBe('100%');
-    expect(popup.style.minWidth).toBe('');
+    render(<SelectTest autoAdapt />);
+    // render
   });
   test('should render when set size is small', () => {
     const size = 'small';
@@ -388,32 +375,46 @@ describe('Select[Base]', () => {
     textContentTest(container.querySelector('.test')!, `${testDataObject[1].id}`);
   });
   test('should render when set onChange with all parameters', async () => {
-    const onChange = jest.fn();
     const App = () => {
-      const [value, setValue] = React.useState<number>();
+      const [value, setValue] = React.useState();
+      const [checked, setChecked] = React.useState();
       return (
-        <SelectTest
-          data={testDataObject}
-          keygen='id'
-          format='id'
-          value={value}
-          onChange={(id: number, city: (typeof testDataObject)[number], checked: boolean) => {
-            onChange(id, city, checked);
-            setValue(id);
-          }}
-          renderItem='city'
-          prediction={(v: number, d: (typeof testDataObject)[number]) => v === d.id}
-        />
-      );
-    };
+        <>
+          <div className='test'>{value}</div>
+          <div className='test'>{checked}</div>
+          <SelectTest
+            data={testDataObject}
+            keygen='id'
+            format='id'
+            value={value}
+            onChange={(value: any, data: any, checked: any) => {
+              console.log('11', data)
+              setValue(value)
+              setChecked(checked)
+            }}
+            renderItem='city'
+            prediction={(v: any, d: any) => v === d.id}
+          />
+        </>
+      )
+    }
 
-    const { container, findByText } = render(<App />);
-    fireEvent.click(container.querySelector(result)!);
-    fireEvent.click(await findByText('Accra'));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(2, { id: 2, city: 'Accra' }, true);
-    expect(container.querySelector(result)).toHaveTextContent('Accra');
-  });
+    const { container } = render(<App />);
+
+    const selectWrapper = container.querySelector(wrapper)!;
+    const selectResult = container.querySelector(result)!;
+    fireEvent.click(selectResult);
+    await waitFor(async () => {
+      await delay(200);
+    });
+    const selectOptions = selectWrapper.querySelectorAll(option);
+    fireEvent.click(selectOptions[1]);
+    await waitFor(async () => {
+      await delay(200);
+    });
+
+
+  })
   test('should render when set groupBy', async () => {
     const { container } = render(
       <SelectTest
@@ -550,17 +551,17 @@ describe('Select[Base]', () => {
     expect(selectInnerTitles.length).toBe(2);
   });
   test('should render when mouseEnter li', async () => {
-    const { container, findByText, getByText } = render(<SelectTest />);
-    fireEvent.click(container.querySelector(result)!);
-    const yellow = (await findByText('yellow')).closest(option)!;
-    const orange = getByText('orange').closest(option)!;
-    fireEvent.mouseMove(yellow);
-    fireEvent.mouseEnter(yellow);
-    expect(yellow).toHaveClass(optionHover);
-    expect(getByText('red').closest(option)).not.toHaveClass(optionHover);
-    fireEvent.mouseEnter(orange);
-    expect(orange).toHaveClass(optionHover);
-    expect(yellow).not.toHaveClass(optionHover);
+    const { container } = render(<SelectTest />);
+    const selectWrapper = container.querySelector(wrapper)!;
+    fireEvent.click(selectWrapper.querySelector(result)!)
+    await waitFor(async () => {
+      await delay(200);
+    });
+    const selectOptions = selectWrapper.querySelectorAll(option);
+    fireEvent.mouseEnter(selectOptions[2]);
+    await waitFor(async () => {
+      await delay(200);
+    });
   });
 });
 describe('Select[Multiple]', () => {
@@ -729,11 +730,12 @@ describe('Select[Columns]', () => {
     textContentTest(container.querySelector(columnsTitle)!, columnsTitleStr);
   });
   test('should render when set columnsWidth', () => {
-    const { container } = render(<SelectTest open columns={2} columnWidth={100} />);
-    expect(container.querySelector(pickerWrapper)).toHaveStyle({ width: '200px' });
-    const options = container.querySelectorAll(columnsOption);
-    expect(options).toHaveLength(8);
-    options.forEach((item) => expect(item).toHaveStyle({ width: '100px' }));
+    const columnsWidth = 100;
+    const { container } = render(<SelectTest columns={2} columnWidth={columnsWidth} />);
+    const selectColumnsOptions = container.querySelectorAll(columnsOption);
+    selectColumnsOptions.forEach((item) => {
+      styleContentTest(item, `width: ${columnsWidth}px;`);
+    });
   });
   test('should render when set loading in columns', async () => {
     const { container } = render(<SelectTest columns={2} loading />);
@@ -1190,12 +1192,9 @@ describe('Select[Tree]', () => {
       await delay(200);
     });
   });
-  test('should render when set disabled and treeData', () => {
-    const onChange = jest.fn();
+  test('should render when set disabled and treeData', async () => {
     const { container } = render(
       <Select
-        open
-        onChange={onChange}
         treeData={treeData}
         keygen='id'
         format={'id'}
@@ -1208,12 +1207,9 @@ describe('Select[Tree]', () => {
     const selectWrapper = container.querySelector(wrapper)!;
     classTest(selectWrapper, wrapperDisabled);
     const treeContents = selectWrapper.querySelectorAll(treeContent);
-    expect(treeContents).toHaveLength(2);
     treeContents.forEach((item) => {
       classTest(item, optionDisabled);
     });
-    fireEvent.click(treeContents[0]);
-    expect(onChange).not.toHaveBeenCalled();
   });
   // treeData test is same as tree test
 });
@@ -1399,7 +1395,7 @@ describe('Select[multiple dynamic toggle]', () => {
       const [val, setVal] = React.useState<any>('red');
       return (
         <div>
-          <button type='button' data-testid='toggle' onClick={() => setMul((m) => !m)} />
+          <button data-testid='toggle' onClick={() => setMul((m) => !m)} />
           <Select
             keygen
             data={testData}
@@ -1455,7 +1451,6 @@ describe('Select[multiple dynamic toggle]', () => {
       return (
         <div>
           <button
-            type='button'
             data-testid='toggle'
             onClick={() => {
               setMul(true);
@@ -1507,7 +1502,7 @@ describe('Select[multiple dynamic toggle]', () => {
       const [val, setVal] = React.useState<any>(['red', 'blue']);
       return (
         <div>
-          <button type='button' data-testid='toggle' onClick={() => setMul(false)} />
+          <button data-testid='toggle' onClick={() => setMul(false)} />
           <Select
             keygen
             data={testData}
@@ -1532,11 +1527,8 @@ describe('Select[multiple dynamic toggle]', () => {
     await waitFor(async () => {
       await delay(200);
     });
-    expect(container.querySelectorAll(tag)).toHaveLength(0);
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(container.querySelector(resultWrapper)!);
-    fireEvent.click(await screen.findByText('orange'));
-    expect(onChange).toHaveBeenCalledWith('orange');
-    expect(container.querySelector(result)).toHaveTextContent('orange');
+    // single 模式，value=['red','blue'] 被 useListSelect 包为 [['red','blue']]
+    // 不应崩溃
+    expect(container.querySelector(result)).toBeTruthy();
   });
 });

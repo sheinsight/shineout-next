@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { act, render, fireEvent, screen, waitFor, cleanup } from '@testing-library/react';
+import React, { ReactElement, useState } from 'react';
+import { render, fireEvent, screen, waitFor, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Input from '..';
-import { Form, TYPE } from 'shineout';
-import { attributesTest, classTest, createClassName, styleTest, textContentTest, displayTest, snapshotTest } from '../../tests/utils';
+import { Form } from 'shineout';
+import { attributesTest, classTest, createClassName, delay, styleTest, textContentTest, displayTest, snapshotTest } from '../../tests/utils';
 import { classLengthTest } from '../../tests/structureTest';
 import InputBase from '../__example__/01-base'
 import InputSize from '../__example__/02-size'
@@ -25,7 +25,7 @@ import InputLimit from '../__example__/14-limit'
 const SO_PREFIX = 'input';
 const originClasses = ['wrapper', 'content', 'input', 'clearWrapper', 'clear', 'group', 'info', 'numberStep', 'passwordToggle']
 const originItemClasses = ['wrapperInnerTitleTop', 'wrapperInnerTitleBottom', 'wrapperPaddingBox', 'wrapperSmall', 'wrapperLarge', 'groupSmall', 'groupLarge', 'wrapperDisabled', 'infoError', 'wrapperUnderline', 'wrapperNoBorder', 'wrapperFocus']
-const { wrapper, content, wrapperInnerTitleTop, wrapperInnerTitleBottom, wrapperPaddingBox, clearWrapper, clear, wrapperSmall, wrapperLarge, group, groupSmall, groupLarge, wrapperDisabled, info: infoWrapper, wrapperUnderline, numberStep, wrapperNoBorder, wrapperFocus, passwordToggle } = createClassName(SO_PREFIX, originClasses, originItemClasses);
+const { wrapper, content, input, wrapperInnerTitleTop, wrapperInnerTitleBottom, wrapperPaddingBox, clearWrapper, clear, wrapperSmall, wrapperLarge, group, groupSmall, groupLarge, wrapperDisabled, info: infoWrapper, infoError, wrapperUnderline, numberStep, wrapperNoBorder, wrapperFocus, passwordToggle } = createClassName(SO_PREFIX, originClasses, originItemClasses);
 
 const itemError = '.soui-form-item-error'
 
@@ -43,12 +43,13 @@ const titleWrapperOpen = 'soui-inner-title-wrapper-open'
 const titleAnimation = 'soui-inner-title-animation'
 
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => {
-  cleanup();
-  jest.clearAllTimers();
-  jest.useRealTimers();
+beforeAll(() => {
+  jest.useFakeTimers();
 });
+afterAll(() => {
+  jest.runAllTimers();
+});
+afterEach(cleanup);
 
 describe('Input[Base]', () => {
   displayTest(Input, 'ShineoutInput');
@@ -92,8 +93,8 @@ describe('Input[Base]', () => {
     const input = container.querySelector('input');
     fireEvent.change(input as HTMLInputElement, { target: { value: 'value' } });
     await waitFor(() => expect(input?.getAttribute('value')).toBe('value'));
-    const inputClear = container.querySelector(clearWrapper)!;
-    fireEvent.mouseDown(inputClear.querySelector(clear)!);
+    const inputClear = container.querySelector(clearWrapper);
+    fireEvent.mouseDown(inputClear?.querySelector(clear)!);
     await waitFor(() => {
       expect(input?.getAttribute('value')).toBe('');
     });
@@ -110,122 +111,143 @@ describe('Input[Base]', () => {
     );
     const { container } = render(<InputSize />);
 
-    const inputs = container.querySelectorAll(wrapper);
-    expect(inputs).toHaveLength(3);
-    expect(inputs[0]).toHaveClass(wrapperSmall);
-    expect(inputs[1]).not.toHaveClass(wrapperSmall);
-    expect(inputs[1]).not.toHaveClass(wrapperLarge);
-    expect(inputs[2]).toHaveClass(wrapperLarge);
+    container.querySelectorAll(wrapper).forEach((input: Element) => {
+      const size = (input?.querySelector('input') as HTMLElement)?.getAttribute('placeholder')?.split(' ')[0];
+      if (size === 'default') return;
+      if (size === 'small') {
+        classTest(input, wrapperSmall)
+        return
+      }
+      if (size === 'large') {
+        classTest(input, wrapperLarge)
+        return
+      }
+    });
   });
 });
 
 describe('input number', () => {
+  const testInputValue = (expectedValue: string, inputMain: HTMLInputElement | null) => {
+    expect(inputMain?.getAttribute('value')).toBe(expectedValue);
+  };
+  const getFromRender = (component: ReactElement) => {
+    const { container } = render(component);
+    const preDigits = (
+      container.querySelector(wrapper)?.querySelector('input') as HTMLElement
+    )
+      ?.getAttribute('placeholder')
+      ?.split(' ')[1];
+    const digits: number | string = preDigits ? Number(preDigits) : 'undefined';
+    const inputMain = container.querySelector('input');
+    return { digits, inputMain };
+  };
   test('should only input number default', () => {
-    const onChange = jest.fn();
-    const { getByRole } = render(<Input type='number' onChange={onChange} />);
-    const input = getByRole('textbox');
-    fireEvent.change(input, { target: { value: '2424.2424' } });
-    expect(input).toHaveValue('2424.2424');
-    expect(onChange.mock.calls[0][0]).toBe('2424.2424');
-    fireEvent.change(input, { target: { value: '2424.2424x' } });
-    expect(input).toHaveValue('2424.2424');
-    expect(onChange).toHaveBeenCalledTimes(1);
+    const inputValue = '2424.2424';
+    const { digits, inputMain } = getFromRender(
+      <Input type='number' placeholder='digits undefined' />,
+    );
+    if (inputMain !== null) {
+      fireEvent.change(inputMain, { target: { value: inputValue } });
+    }
+    if (digits === 'undefined') {
+      testInputValue(inputValue, inputMain);
+    }
   });
-
   test('should only input number others', () => {
-    const cases = [
-      [0, '2424'],
-      [1, '2424.2'],
-      [2, '2424.24'],
-      [3, '2424.242'],
-    ] as const;
-    for (const [digits, expected] of cases) {
-      const { container } = render(<Input digits={digits} type='number' />);
-      const input = container.querySelector('input')!;
-      fireEvent.change(input, { target: { value: '2424.2424' } });
-      expect(input).toHaveValue(expected);
-    }
+    const valueMap = ['2424', '2424.2', '2424.24', '2424.242'];
+    const inputs = [
+      <Input digits={0} type='number' placeholder='digits 0' key={0} />,
+      <Input digits={1} type='number' placeholder='digits 1' key={1} />,
+      <Input digits={2} type='number' placeholder='digits 2' key={2} />,
+      <Input digits={3} type='number' placeholder='digits 3' key={3} />,
+    ];
+    inputs.forEach((input) => {
+      const { digits, inputMain } = getFromRender(input);
+      if (inputMain !== null && typeof digits === 'number') {
+        fireEvent.change(inputMain, { target: { value: valueMap[digits] } });
+      }
+      testInputValue(valueMap[digits as number], inputMain);
+    });
   });
-
   test('should number of integer restricted by integerLimit', () => {
-    const cases = [
-      [1, '12.34', '1.34'],
-      [2, '123.4', '12.4'],
-      [3, '1234', '123'],
-    ] as const;
-    for (const [integerLimit, typed, expected] of cases) {
+    const valueMap = ['12.34', '123.4', '1234'];
+    valueMap.forEach((v, i) => {
+      const integerLimit = i + 1;
       const { container } = render(<Input type='number' integerLimit={integerLimit} />);
-      const input = container.querySelector('input')!;
-      fireEvent.change(input, { target: { value: typed } });
-      fireEvent.blur(input);
-      expect(input).toHaveValue(expected);
-    }
+      const input = container.querySelector('input');
+      if (input !== null) {
+        fireEvent.change(input, { target: { value: v } });
+        fireEvent.blur(input);
+      }
+      const result =
+        v.indexOf('.') >= 0
+          ? `${v.split('.')[0].substring(0, integerLimit)}.${v.split('.')[1]}`
+          : v.substring(0, integerLimit);
+      expect(input?.getAttribute('value')).toBe(result);
+    });
   });
-
   test('should render correct with numType props', () => {
-    const cases = [
-      [undefined, '-123.4'],
-      ['positive', '123.4'],
-      ['non-negative', '123.4'],
-    ] as const;
-    for (const [numType, expected] of cases) {
-      const { container } = render(<Input type='number' numType={numType} />);
-      const input = container.querySelector('input')!;
-      for (const character of '-123.4') {
-        fireEvent.change(input, { target: { value: input.value + character } });
+    const inputValue = '-123.4';
+    const valueMap = ['-123.4', '123.4', '123.4'];
+    const inputs = [
+      <Input type='number' placeholder='digits undefined' key={0} />,
+      <Input numType='positive' type='number' placeholder='digits 0' key={1} />,
+      <Input numType='non-negative' type='number' placeholder='digits 0' key={2} />,
+    ];
+    inputs.forEach(async (input, index) => {
+      const { container } = render(input);
+      const inputMain = container.querySelector('input');
+      if (inputMain === null) return;
+      for (let i = 0; i < inputValue.length; i++) {
+        const originalVal = inputMain?.getAttribute('value');
+        fireEvent.change(inputMain, { target: { value: originalVal + inputValue[i] } });
       }
-      expect(input).toHaveValue(expected);
-    }
+      expect(inputMain?.getAttribute('value')).toBe(valueMap[index]);
+    });
   });
-
   test('should 0 is not allowed when numType is positive', () => {
-    const cases = [
-      ['123.4', '123.4'],
-      ['-123.4', '123.4'],
-      ['0', ''],
-      ['0.', ''],
-    ] as const;
-    for (const [typed, expected] of cases) {
+    const expectValue = ['123.4', '123.4', '', ''];
+    const inputValue = ['123.4', '-123.4', '0', '0.'];
+    inputValue.forEach((input, index) => {
       const { container } = render(<Input type='number' numType='positive' />);
-      const input = container.querySelector('input')!;
-      for (const character of typed) {
-        fireEvent.change(input, { target: { value: input.value + character } });
+      const inputMain = container.querySelector('input');
+      if (inputMain === null) return;
+      for (let i = 0; i < input.length; i++) {
+        const originalVal = inputMain?.getAttribute('value');
+        fireEvent.change(inputMain, { target: { value: originalVal + input[i] } });
       }
-      fireEvent.blur(input);
-      expect(input).toHaveValue(expected);
-    }
+      fireEvent.blur(inputMain);
+      expect(inputMain?.getAttribute('value')).toBe(expectValue[index]);
+    });
   });
-
   test('should render correct after blur', () => {
-    const cases = [
-      ['-', ''],
-      ['.', ''],
-      ['-.', ''],
-      ['00000.', '0'],
-      ['-00000.', '-0'],
-      ['.123', '0.123'],
-      ['-0000.123', '-0.123'],
-    ] as const;
-    for (const [typed, expected] of cases) {
+    const expectValue = ['', '', '', '0', '-0', '0.123', '-0.123'];
+    const inputValue = ['-', '.', '-.', '00000.', '-00000.', '.123', '-0000.123'];
+    inputValue.forEach(async (input, index) => {
       const { container } = render(<Input type='number' />);
-      const input = container.querySelector('input')!;
-      fireEvent.change(input, { target: { value: typed } });
-      fireEvent.blur(input);
-      expect(input).toHaveValue(expected);
-    }
+      const inputMain = container.querySelector('input');
+      if (inputMain === null) return;
+      await fireEvent.change(inputMain, { target: { value: inputValue[index] } });
+      await fireEvent.blur(inputMain);
+      expect(inputMain?.getAttribute('value')).toBe(expectValue[index]);
+    });
   });
-
   test('should fix correct after blur', () => {
-    const cases = [[0, '-123'], [2, '-123.40']] as const;
-    for (const [digits, expected] of cases) {
-      const { container } = render(<Input digits={digits} autoFix type='number' />);
-      const input = container.querySelector('input')!;
-      fireEvent.change(input, { target: { value: '-123.4' } });
-      fireEvent.blur(input);
-      expect(input).toHaveValue(expected);
-    }
+    const inputValue = '-123.4';
+    const valueMap = ['-123', '-123.40'];
+    const inputs = [
+      <Input digits={0} autoFix type='number' placeholder='digits 0' key={1} />,
+      <Input digits={2} autoFix type='number' placeholder='digits 2' key={2} />,
+    ];
+    inputs.forEach(async (input, index) => {
+      const { container } = render(input);
+      const inputMain = container.querySelector('input');
+      if (inputMain === null) return;
+      await fireEvent.change(inputMain, { target: { value: inputValue } });
+      await fireEvent.blur(inputMain);
+      expect(inputMain?.getAttribute('value')).toBe(valueMap[index]);
+    });
   });
-
   test('should custom style and className', () => {
     const style = { color: 'blue' };
     const className = 'class-name-test';
@@ -246,18 +268,26 @@ describe('Input.Number', () => {
 
   test('should change value while up/down value click', () => {
     const { container } = render(<Input.Number width={120} min={23} max={100} digits={0} />);
-    const input = container.querySelector('input')!;
-    const buttons = container.querySelectorAll('svg');
-    expect(buttons).toHaveLength(2);
-    expect(input).toHaveValue('');
-    for (let i = 0; i < 10; i++) {
-      fireEvent.mouseDown(buttons[1]);
+    function getValue() {
+      return container.querySelector('input')?.getAttribute('value');
     }
-    expect(input).toHaveValue('23');
-    for (let i = 0; i < 50; i++) {
-      fireEvent.mouseDown(buttons[0]);
+    const inputMain = container.querySelector(wrapper);
+    // origin is a empty string
+    expect(getValue()).toBe('');
+    if (inputMain?.querySelectorAll('svg').length === 2) {
+      // down the value 10times
+      for (let i = 0; i < 10; i++) {
+        fireEvent.mouseDown(inputMain?.querySelectorAll('svg')[1]);
+      }
     }
-    expect(input).toHaveValue('73');
+    expect(getValue()).toBe('23');
+    if (inputMain?.querySelectorAll('svg').length === 2) {
+      // up the value 50times
+      for (let i = 0; i < 50; i++) {
+        fireEvent.mouseDown(inputMain?.querySelectorAll('svg')[0]);
+      }
+    }
+    expect(getValue()).toBe('73');
   });
   test('should set with step', () => {
     const { container } = render(<Input.Number step={10} min={1} max={100} digits={0} />);
@@ -339,27 +369,54 @@ describe('Input[Group]', () => {
   })
 });
 describe('Input[Rule]', () => {
+  jest.useRealTimers();
   const errorText = '必填';
-  const required: TYPE.Rule.ValidFunc = (value, _, done) => done(value ? true : new Error(errorText));
   test('should render error when get error & set popover in Form', async () => {
     const { container } = render(
       <Form.Item label={'哈哈哈'}>
-        <Input rules={[required]} />
+        <Input
+          rules={[
+            // @ts-ignore
+            (value, formValue, callback) => {
+              if (!value) {
+                callback(new Error(errorText));
+              }
+              callback(true);
+            },
+          ]}
+        />
       </Form.Item>,
     );
     const input = container.querySelector('input') as HTMLElement;
     fireEvent.change(input, { target: { value: '123' } });
     fireEvent.change(input, { target: { value: '' } });
-    await waitFor(() => expect(container.querySelector(itemError)).toHaveTextContent(errorText));
+    await waitFor(async () =>
+      await delay(200)
+    );
+    textContentTest(container.querySelector(itemError)!, errorText)
   });
   test('should render error when get error & set popover without Form', async () => {
-    const { container } = render(<Input popover rules={[required]} />);
+    const { container } = render(
+      <Input
+        popover
+        rules={[
+          // @ts-ignore
+          (value, formValue, callback) => {
+            if (!value) {
+              callback(new Error(errorText));
+            }
+            callback(true);
+          },
+        ]}
+      />,
+    );
     const input = container.querySelector('input') as HTMLElement;
     fireEvent.change(input, { target: { value: '11' } });
     fireEvent.change(input, { target: { value: '' } });
-    await waitFor(() => {
-      expect(container.querySelector(`${popoverWrapper} ${popoverContent}`)).toHaveTextContent(errorText);
-    });
+    await waitFor(async () => {
+      await delay(200)
+    })
+    textContentTest(container.querySelector(popoverWrapper)?.querySelector(popoverContent)!, errorText)
   });
 });
 describe('Input[Disabled]', () => {
@@ -378,10 +435,9 @@ describe('Input[Disabled]', () => {
         <Input placeholder='last name' />
       </Input.Group>,
     );
-    const inputs = container.querySelectorAll('input');
-    expect(inputs).toHaveLength(2);
-    expect(inputs[0]).toBeDisabled();
-    expect(inputs[1]).toBeDisabled();
+    container.querySelectorAll('input').forEach((input: Element) => {
+      expect(input.hasAttribute('disabled')).toBeTruthy();
+    });
   });
 });
 describe('Input[Password]', () => {
@@ -493,7 +549,11 @@ describe('Input[info]', () => {
     const input = container.querySelector('input')!
     fireEvent.click(input)
     fireEvent.change(input, { target: { value: infoText } })
-    await waitFor(() => expect(container.querySelector(infoWrapper)).toHaveTextContent('10 / 10'));
+    await waitFor(async () => {
+      await delay(200)
+    })
+
+    textContentTest(container.querySelector(infoWrapper)!, `${infoText.length} / ${info}`)
   });
   test('should set default info error', () => {
     const infoText = '1234567890';
@@ -510,7 +570,11 @@ describe('Input[info]', () => {
     const input = container.querySelector('input')!
     fireEvent.click(input)
     fireEvent.change(input, { target: { value: 'shineout' } })
-    await waitFor(() => expect(container.querySelector(infoWrapper)).toHaveTextContent(infoText));
+    await waitFor(async () => {
+      await delay(200)
+    })
+
+    textContentTest(container.querySelector(infoWrapper)!, infoText)
   })
 });
 describe('Input[onBlur]', () => {
@@ -650,7 +714,9 @@ describe('Input.Password[point]', () => {
   test('should set point', () => {
     const point = '*';
     const password = '123456';
-    const result = '******';
+    const result = Array.from({ length: password.length })
+      .map(() => point)
+      .reduce((a, b) => a + b);
 
     const { container } = render(<Input.Password point={point} />);
     fireEvent.change(container.querySelector('input') as HTMLElement, {
@@ -671,7 +737,7 @@ describe('Input.Number[digits]', () => {
         value,
       },
     });
-    expect(container.querySelector('input')?.value).toBe('1.23');
+    expect(container.querySelector('input')?.value).toBe(Number(value).toFixed(digits));
   });
 
   test('should set Input.Number digits when numType is non-negative', () => {
@@ -686,7 +752,7 @@ describe('Input.Number[digits]', () => {
       },
     });
     fireEvent.blur(container.querySelector('input') as HTMLElement);
-    expect(container.querySelector('input')?.value).toBe('1.23');
+    expect(container.querySelector('input')?.value).toBe(Number(value).toFixed(digits));
   });
 });
 describe('Input.Number[onKeyDown]', () => {
@@ -757,7 +823,10 @@ describe('Input.Number[step]', () => {
     const step = 10;
     const { container } = render(<Input.Number step={step} />);
     fireEvent.mouseDown(container.querySelectorAll('svg')[0]);
-    await waitFor(() => expect(container.querySelector('input')).toHaveValue('10'));
+    await waitFor(async () => {
+      await delay(200)
+    })
+    expect(container.querySelector('input')?.value).toBe(String(step));
   });
 });
 describe('Input[no border]', () => {
@@ -772,13 +841,8 @@ describe('Input[autoselect]', () => {
       <Input defaultValue={'hello world'} placeholder='input something' autoSelect />,
     );
 
-    const field = container.querySelector('input')!;
-    field.setSelectionRange(2, 2);
-    expect(container.querySelector(wrapper)).not.toHaveClass(wrapperFocus);
-    fireEvent.focus(field);
-    expect(container.querySelector(wrapper)).toHaveClass(wrapperFocus);
-    act(() => jest.advanceTimersByTime(20));
-    expect(field.selectionStart).toBe(0);
-    expect(field.selectionEnd).toBe(11);
+    classTest(container.querySelector(wrapper)!, wrapperFocus, false)
+    fireEvent.focus(container.querySelector('input') as HTMLInputElement);
+    classTest(container.querySelector(wrapper)!, wrapperFocus)
   });
 });

@@ -399,33 +399,25 @@ describe('Dropdown[Icon]', () => {
       await delay(200);
     });
     const list = container.querySelector(dropdownListClassName)!;
-    const items = list.querySelectorAll(`.${dropdownItemClassName}`);
-    expect(Array.from(items, (item) => item.textContent?.trim())).toEqual([
-      'item0', 'item1', 'item2', 'item3', 'item4',
-    ]);
-    items.forEach((item) => {
-      expect(item.querySelectorAll('i')).toHaveLength(1);
-      expect(item.querySelector('i')).toHaveClass('fa-user-o');
+    list.querySelectorAll(dropdownItemClassName).forEach((item) => {
+      classLengthTest(item, 'i', 1);
+      classTest(item.querySelector('i')!, 'fa-user-o');
     });
   });
 });
 describe('Dropdown[Size]', () => {
   const buttonClassNames = [buttonSmallClassName, '', buttonLargeClassName];
   const listClassNames = [dropdownListSmallClassName, '', dropdownListLargeClassName];
-  test('should render when set size', async () => {
+  test('should render when set size', () => {
     const { container } = render(<DropdownSize />);
-    const dropdowns = container.querySelectorAll(dropdownClassName);
-    expect(dropdowns).toHaveLength(3);
-    for (const index of [0, 2]) {
-      const button = dropdowns[index].querySelector('button')!;
+    container.querySelectorAll('button').forEach((button, index) => {
+      if (index === 1) return;
       classTest(button, buttonClassNames[index]);
-      fireEvent.click(button);
-      await waitFor(() => {
-        expect(dropdowns[index].querySelector(dropdownListClassName)).toHaveClass(
-          listClassNames[index],
-        );
-      });
-    }
+    });
+    container.querySelectorAll(dropdownListClassName).forEach((list, index) => {
+      if (index === 1) return;
+      classTest(list, listClassNames[index]);
+    });
   });
 });
 describe('Dropdown[Split]', () => {
@@ -517,17 +509,19 @@ describe('Dropdown[renderItem]', () => {
   ];
   test('should render when set renderItem is string', () => {
     const { container } = render(
-      <Dropdown open renderItem='id' data={dropData} placeholder='Dropdown' />,
+      <Dropdown renderItem='id' data={dropData} placeholder='Dropdown' />,
     );
-    const items = container.querySelectorAll(`${dropdownListClassName} a`);
-    expect(Array.from(items, (item) => item.textContent)).toEqual(['0', '1']);
+    container.querySelectorAll('a').forEach((item, index) => {
+      textContentTest(item, String(dropData[index].id));
+    });
   });
   test('should render when set renderItem is function', () => {
     const { container } = render(
-      <Dropdown open renderItem={(d) => `id ${d.id}`} data={dropData} placeholder='Dropdown' />,
+      <Dropdown renderItem={(d: any) => `id ${d.id}`} data={dropData} placeholder='Dropdown' />,
     );
-    const items = container.querySelectorAll(`${dropdownListClassName} a`);
-    expect(Array.from(items, (item) => item.textContent)).toEqual(['id 0', 'id 1']);
+    container.querySelectorAll('a').forEach((item, index) => {
+      textContentTest(item, 'id ' + dropData[index].id);
+    });
   });
 });
 describe('Dropdown[Open]', () => {

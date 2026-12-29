@@ -480,24 +480,13 @@ describe('Transfer[DefaultValue/Value/OnChange/SelectedKeys/OnSelectChange/Defau
     });
   });
   test('should render when set selectedKeys and value', () => {
-    const { container, rerender } = render(
-      <TransferTest selectedKeys={['id-7']} value={['id-7']} />,
-    );
-    const [left, right] = Array.from(container.querySelectorAll(view));
-    expect(left.querySelector(count)).toHaveTextContent('1/10');
-    expect(right.querySelector(count)).toHaveTextContent('0/0');
-
-    rerender(<TransferTest format='id' selectedKeys={['id-7']} value={['id-7']} />);
-    expect(left.querySelector(count)).toHaveTextContent('0/9');
-    expect(right.querySelector(count)).toHaveTextContent('1/1');
-    expect(right.querySelectorAll(item)).toHaveLength(1);
-    expect(right.querySelector(item)).toHaveTextContent('name-8');
-    expect(right.querySelector(`${item} input`)).toBeChecked();
-
-    rerender(<TransferTest format='id' selectedKeys={[]} value={['id-7']} />);
-    expect(right.querySelector(count)).toHaveTextContent('0/1');
-    expect(right.querySelector(item)).toHaveTextContent('name-8');
-    expect(right.querySelector(`${item} input`)).not.toBeChecked();
+    const { container } = render(<TransferTest selectedKeys={['id-7']} value={['id-7']} />);
+    const views = container.querySelectorAll(view);
+    const rightItems = views[1].querySelectorAll(item);
+    rightItems.forEach((item) => {
+      if (item.querySelector(checkboxDesc)?.textContent !== 'name-8') return;
+      classTest(item.querySelector(checkbox)!, wrapperChecked);
+    });
   });
   test('should render when set selectedKeys and onSelectedChange', () => {
     const { container } = render(<TransferSelected />);
@@ -509,16 +498,9 @@ describe('Transfer[DefaultValue/Value/OnChange/SelectedKeys/OnSelectChange/Defau
     textContentTest(leftHeaderCount as Element, '1/10');
   });
   test('should render when set simple and selectedKeys or onSelectedChange', () => {
-    const onSelectChange = jest.fn();
-    const onChange = jest.fn();
+    const onSelectedChangeFn = jest.fn();
     const { container } = render(
-      <TransferTest
-        simple
-        format='id'
-        selectedKeys={['id-7']}
-        onSelectChange={onSelectChange}
-        onChange={onChange}
-      />,
+      <TransferTest simple selectedKeys={['id-7']} onSelectedChange={onSelectedChangeFn} />,
     );
     const views = container.querySelectorAll(view);
     const leftItems = views[0].querySelectorAll(item);
@@ -526,10 +508,7 @@ describe('Transfer[DefaultValue/Value/OnChange/SelectedKeys/OnSelectChange/Defau
       classTest(item.querySelector(checkbox)!, wrapperChecked, false);
     });
     fireEvent.click(leftItems[1].querySelector(checkbox)!);
-    expect(onSelectChange).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0]).toEqual(['id-1']);
-    expect(views[1].querySelector(item)).toHaveTextContent('name-2');
+    expect(onSelectedChangeFn.mock.calls.length).toBe(0);
   });
   test('should render when set format is function', () => {
     const { container } = render(

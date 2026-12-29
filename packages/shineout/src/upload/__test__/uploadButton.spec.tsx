@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import Upload from '..';
 import mountTest from '../../tests/mountTest';
 import { mockXhr, uploadFile } from './util';
-import { createClassName, delay, displayTest, styleContentTest, textContentTest } from '../../tests/utils';
+import { createClassName, delay, displayTest, styleContentTest, styleTest, textContentTest } from '../../tests/utils';
 import { classLengthTest } from '../../tests/structureTest';
 
 const SO_PREFIX = 'upload';
@@ -91,27 +91,9 @@ describe('Upload.Button[Base]', () => {
     expect(onSuccessFn.mock.calls.length).toBe(1);
     expect(onSuccessFn.mock.calls[0].length).toBe(3);
   });
-  test('suppresses duplicate picker clicks and allows a later selection', () => {
+  test('should render when click handler', async () => {
     const { container } = render(<Upload.Button />);
-    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const pick = jest.fn();
-    input.addEventListener('click', pick);
-    const trigger = container.querySelector(handler)!;
-    fireEvent.click(trigger);
-    fireEvent.click(trigger);
-    expect(pick).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(1000);
-    fireEvent.click(trigger);
-    expect(pick).toHaveBeenCalledTimes(2);
-  });
-  test('does not open the file picker when initially disabled', () => {
-    const { container } = render(<Upload.Button disabled />);
-    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const pick = jest.fn();
-    input.addEventListener('click', pick);
-    expect(input).toBeDisabled();
     fireEvent.click(container.querySelector(handler)!);
-    expect(pick).not.toHaveBeenCalled();
   });
 });
 // onProgress

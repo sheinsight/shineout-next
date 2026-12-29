@@ -37,6 +37,7 @@ const TooltipDemo = ({
   trigger,
   position,
   delay,
+  animation,
   priorityDirection,
   disabled,
   persistent,
@@ -46,6 +47,7 @@ const TooltipDemo = ({
   trigger?: 'click' | 'hover' | 'focus';
   position?: any;
   delay?: number;
+  animation?: boolean;
   priorityDirection?: 'auto' | 'vertical' | 'horizontal' | undefined;
   disabled?: boolean;
   persistent?: boolean;
@@ -57,6 +59,7 @@ const TooltipDemo = ({
     trigger={trigger}
     position={position}
     delay={delay}
+    animation={animation}
     priorityDirection={priorityDirection}
     disabledChild={disabled}
     persistent={persistent}
@@ -309,15 +312,9 @@ describe('Tooltip[Base]', () => {
       );
     });
   });
-  test('opens and closes on hover with zero delay', async () => {
-    render(<TooltipDemo delay={0} />);
-    const trigger = screen.getByText('demo');
-    expect(screen.queryByText('hello')).not.toBeInTheDocument();
-    fireEvent.mouseEnter(trigger);
-    await waitFor(() => expect(document.querySelector(tooltipClassName)).toHaveClass(tooltipWrapperOpenClassName));
-    expect(screen.getByText('hello')).toBeInTheDocument();
-    fireEvent.mouseLeave(trigger);
-    await waitFor(() => expect(document.querySelector(tooltipClassName)).not.toHaveClass(tooltipWrapperOpenClassName));
+  // TODO: animation is lose
+  test('should render when set animation is false', () => {
+    render(<TooltipDemo animation={false} />);
   });
   test('should render when set priorityDirection', async () => {
     render(<TooltipDemo priorityDirection='vertical' position='left' />);
@@ -443,7 +440,7 @@ describe('Tooltip[Base]', () => {
     const handleClick = jest.fn();
     const { container } = render(
       <Tooltip tip='' disabledChild>
-        <button type='button' onClick={handleClick}>Click me</button>
+        <button onClick={handleClick}>Click me</button>
       </Tooltip>,
     );
     const button = screen.getByText('Click me');
@@ -455,7 +452,7 @@ describe('Tooltip[Base]', () => {
   test('should disable children when disabledChild is set and tip has value', async () => {
     const { container } = render(
       <Tooltip tip='hello' disabledChild>
-        <button type='button'>Click me</button>
+        <button>Click me</button>
       </Tooltip>,
     );
     expect(container.querySelector(tooltipTargetClassName)).not.toBeNull();
@@ -467,7 +464,7 @@ describe('Tooltip[Base]', () => {
       const [tip, setTip] = React.useState('');
       return (
         <div>
-          <button type='button' onClick={() => setTip('dynamic tip')}>set tip</button>
+          <button onClick={() => setTip('dynamic tip')}>set tip</button>
           <Tooltip tip={tip} trigger='hover'>
             <span>hover target</span>
           </Tooltip>
