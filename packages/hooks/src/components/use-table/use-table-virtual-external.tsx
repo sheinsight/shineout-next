@@ -1,5 +1,5 @@
 import { usePersistFn } from '../../common/use-persist-fn';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useReducer } from 'react';
 
 interface UseTableVirtualExternalProps {
   disabled?: boolean;
@@ -16,6 +16,10 @@ interface UseTableVirtualExternalProps {
 }
 
 const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
+  // 以实际容器作为依赖，避免每次渲染传入新函数时重复绑定。
+  const target = props.disabled ? null : props.virtualScrollContainer();
+  const renderedHeight = target?.clientHeight;
+  const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
   const [headerOffset, setHeaderOffset] = useState(0);
   const externalStickyRef = useRef<HTMLDivElement>(null);
   const tableOffsetRef = useRef<number>(0);
@@ -51,12 +55,13 @@ const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
     const sumHeight = props.getContentHeight(props.dataLength - 1);
     const viewportHeight = externalStickyRef.current?.clientHeight || container.clientHeight;
 
-    // 物理可滚动范围：基于当前外层 div 高度（滚动中不变）
-    const physicalMax = props.scrollHeight - viewportHeight;
+    // sticky.top 会压缩表格可见区域，但不会增加外部容器可滚动的距离。
+    const scrollport = container === document.body ? document.documentElement : container;
+    const physicalMax = props.scrollHeight - scrollport.clientHeight;
 
     // 滚动停止后才同步外层 div 高度，防止滚动中 div 变高导致滑块倒退
+    if (heightSyncTimer.current) clearTimeout(heightSyncTimer.current);
     if (sumHeight !== props.scrollHeight) {
-      if (heightSyncTimer.current) clearTimeout(heightSyncTimer.current);
       heightSyncTimer.current = setTimeout(() => {
         props.setScrollHeight(sumHeight);
       }, 200);
@@ -115,6 +120,14 @@ const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
   });
 
   useEffect(() => {
+    tableOffsetRef.current = 0;
+    // 同一次提交可能同时切换容器并修改其高度，首次观察时已是新尺寸。
+    if (!props.disabled && props.virtualScrollContainer()?.clientHeight !== renderedHeight) {
+      refreshViewport();
+    }
+  }, [target, props.disabled]);
+
+  useEffect(() => {
     if (props.disabled) return;
     const container = props.virtualScrollContainer();
     if (!container) return;
@@ -124,22 +137,36 @@ const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
     return () => {
       scrollTarget.removeEventListener('scroll', handleExternalScroll);
     };
-  }, [props.disabled, props.dataLength]);
+  }, [target, props.disabled, props.dataLength]);
 
   useEffect(() => {
     if (props.disabled) return;
+    const stickyElement = externalStickyRef.current;
     handleExternalScroll();
     return () => {
       if (stickyCompensationTimer.current) clearTimeout(stickyCompensationTimer.current);
       if (heightSyncTimer.current) clearTimeout(heightSyncTimer.current);
+      stickyElement?.style.removeProperty('--sticky-compensation');
     };
-  }, [props.disabled, props.dataLength, props.scrollHeight]);
+  }, [
+    target,
+    props.disabled,
+    props.dataLength,
+    props.scrollHeight,
+    props.externalStickyHeader,
+    props.theadHeight,
+    props.tfootHeight,
+  ]);
 
   // 动态控制 overflowX：当 table 仅因亚像素舍入比容器宽 1px 时隐藏滚动条，
   // 容器真正变小（如 resize）需要横滚时恢复 auto
   useEffect(() => {
     const stickyEl = externalStickyRef.current;
-    if (!stickyEl) return;
+    if (!stickyEl || props.disabled) return;
+    const container = props.virtualScrollContainer();
+    if (!container) return;
+    const page = container === document.body || container === document.documentElement;
+    const scrollport = page ? document.documentElement : container;
 
     const checkOverflowX = () => {
       const overflow = stickyEl.scrollWidth - stickyEl.clientWidth;
@@ -151,17 +178,35 @@ const useTableVirtualExternal = (props: UseTableVirtualExternalProps) => {
 
     checkOverflowX();
 
-    const ro = new ResizeObserver(checkOverflowX);
+    // 修改 sticky.top 会改变可见高度，滚动位置不变时也要更新虚拟行的偏移。
+    let height = stickyEl.clientHeight;
+    let outerHeight = scrollport.clientHeight;
+    const handleResize = () => {
+      // 表格渲染时按外部视口设置吸顶层的高度。外层变化不一定触发内部滚动。
+      if (outerHeight !== scrollport.clientHeight) {
+        outerHeight = scrollport.clientHeight;
+        refreshViewport();
+      }
+      checkOverflowX();
+      const nextHeight = stickyEl.clientHeight;
+      if (nextHeight === height) return;
+      height = nextHeight;
+      handleExternalScroll();
+    };
+    const ro = new ResizeObserver(handleResize);
     ro.observe(stickyEl);
+    if (page) window.addEventListener('resize', handleResize);
+    else ro.observe(scrollport);
 
     const mo = new MutationObserver(checkOverflowX);
     mo.observe(stickyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 
     return () => {
+      if (page) window.removeEventListener('resize', handleResize);
       ro.disconnect();
       mo.disconnect();
     };
-  }, [props.disabled]);
+  }, [target, props.disabled]);
 
   return {
     externalStickyRef,
