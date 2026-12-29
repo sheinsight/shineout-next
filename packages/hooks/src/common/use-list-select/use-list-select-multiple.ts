@@ -8,6 +8,18 @@ const isUnMatchedData = (data: any): data is UnMatchedData => {
   return data && data.IS_NOT_MATCHED_VALUE;
 };
 
+// Visit children of disabled rows too. Only the operation on the row itself
+// should depend on whether it is selectable.
+function visitRows<T>(rows: T[], childrenKey: string | undefined, visit: (row: T) => void) {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    visit(row);
+    if (!childrenKey || !row || isUnMatchedData(row)) continue;
+    const children = (row as Record<string, T[]>)[childrenKey];
+    if (children?.length) visitRows(children, childrenKey, visit);
+  }
+}
+
 const useListSelectMultiple = <DataItem, Value extends string | any[]>(
   props: UseListMultipleProps<DataItem, Value>,
 ) => {
@@ -52,69 +64,22 @@ const useListSelectMultiple = <DataItem, Value extends string | any[]>(
     return vaildData;
   });
 
-  const getFlatDataValue = usePersistFn((data: (DataItem | UnMatchedData)[], childrenKey) => {
-    const values = [] as ValueItem[];
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i];
-      if (isUnMatchedData(item)) {
-        values.push(item.value);
-        continue;
-      }
-
-      const isDisabled = disabledCheck(item);
-
-      // childrenKey 参数由 treeCheckAll 属性控制:
-      // - 当 Table 组件设置 treeCheckAll=true 时, thead 全选会传入 childrenKey
-      // - 当 treeCheckAll=false 或 undefined 时, childrenKey 为 undefined
-      if (childrenKey) {
-        // 树形递归模式 (treeCheckAll=true):
-        // 即使父节点 disabled, 也要递归处理其子节点
-        // 这样可以选中 disabled 父节点下未 disabled 的子节点
-        if (!isDisabled) {
-          values.push(formatData(item));
-        }
-        // 递归处理子节点
-        if (item && (item as any)[childrenKey]) {
-          const children = (item as any)[childrenKey];
-          if (children.length) {
-            values.push(...getFlatDataValue(children, childrenKey));
-          }
-        }
-      } else {
-        // 非树形递归模式 (treeCheckAll=false 或 undefined):
-        // 保持原有逻辑, disabled 节点直接跳过, 不处理其子节点
-        if (isDisabled) continue;
-        values.push(formatData(item));
-      }
-    }
+  const getFlatDataValue = (rows: (DataItem | UnMatchedData)[], childrenKey?: string) => {
+    const values: ValueItem[] = [];
+    visitRows(rows, childrenKey, (row) => {
+      if (isUnMatchedData(row)) values.push(row.value);
+      else if (!disabledCheck(row)) values.push(formatData(row));
+    });
     return values;
-  });
-
-  const getFlatData = usePersistFn((data: (DataItem | UnMatchedData)[], childrenKey) => {
-    const dataArr = [] as (DataItem | UnMatchedData)[];
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i];
-      dataArr.push(item);
-      if (isUnMatchedData(item)) continue;
-      if (childrenKey && item && (item as any)[childrenKey]) {
-        const children = (item as any)[childrenKey];
-        if (children.length) {
-          dataArr.push(...getFlatData(children, childrenKey));
-        }
-      }
-    }
-    return dataArr;
-  });
+  };
 
   const getDataMap = usePersistFn((childrenKey?: string) => {
     // data 对应 value
     if (props.data === context.lastData) return context.dataMap;
     const map = new Map<ValueItem, DataItem>();
-    const data = getFlatData(props.data, childrenKey);
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i] as DataItem;
+    visitRows(props.data, childrenKey, (item) => {
       map.set(formatData(item), item);
-    }
+    });
     context.dataMap = map;
     context.lastData = props.data;
     return map;
@@ -195,19 +160,16 @@ const useListSelectMultiple = <DataItem, Value extends string | any[]>(
         }
       } else {
         const { prediction } = props;
-        outer: for (const val of valueArr) {
-          const flatDataArr = getFlatData(raws, childrenKey);
-          for (let j = 0; j < flatDataArr.length; j++) {
-            const item = flatDataArr[j];
-            const isSame = isUnMatchedData(item)
-              ? item.value === val
-              : disabledCheck(item) || prediction(val, item);
-            if (isSame) {
-              flatDataArr.splice(j, 1);
-              continue outer;
-            }
-          }
-          values.push(val);
+        const candidates: (DataItem | UnMatchedData)[] = [];
+        if (valueArr.length)
+          visitRows(raws, childrenKey, (row) => {
+            if (isUnMatchedData(row) || !disabledCheck(row)) candidates.push(row);
+          });
+        for (const val of valueArr) {
+          const matches = candidates.some((row) =>
+            isUnMatchedData(row) ? row.value === val : prediction(val, row),
+          );
+          if (!matches) values.push(val);
         }
       }
       const valueResult = props.separator ? values.join(props.separator) : values;
@@ -283,17 +245,14 @@ const useListSelectMultiple = <DataItem, Value extends string | any[]>(
 
   const getCheckedStatus = usePersistFn((childrenKey?: string) => {
     if (valueArr.length === 0) return false;
-    const dataMap = getDataMap(childrenKey);
-    const formatValues = Array.from(dataMap, ([_value, data]) => data);
     let checkedNum = 0;
     let validateNum = 0;
-    for (let i = 0; i < formatValues.length; i++) {
-      const data = formatValues[i];
+    getDataMap(childrenKey).forEach((data) => {
       if (!disabledCheck(data)) {
         validateNum++;
         if (check(data)) checkedNum++;
       }
-    }
+    });
     if (checkedNum === 0) return false;
     if (checkedNum === validateNum) return true;
     return 'indeterminate';
