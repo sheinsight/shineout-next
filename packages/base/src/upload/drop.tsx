@@ -12,7 +12,11 @@ export interface DropProps
   beforeDrop?: (e: React.DragEvent) => Promise<FileList>;
 }
 const useDrop = (props: DropProps) => {
-  const [isoOver, setOver] = useState(false);
+  const enabled = props.drop && !props.disabled;
+  // 每次启用都使用新的标记，避免上一次的 dragover 延迟提交后恢复高亮。
+  const target = React.useMemo(() => (enabled ? {} : null), [enabled]);
+  const [over, setOver] = useState<object | null>(null);
+
   const handleFileDrop = async (e: React.DragEvent) => {
     const { accept, multiple, beforeDrop, onDrop, dropData } = props;
     let files: FileList;
@@ -29,11 +33,10 @@ const useDrop = (props: DropProps) => {
   };
 
   const handleDrag = (e: React.DragEvent) => {
-    const { disabled } = props;
-    if (disabled) return;
+    if (!target) return;
     e.preventDefault();
     e.stopPropagation();
-    setOver(e.type === 'dragover');
+    setOver(e.type === 'dragover' ? target : null);
     if (e.type === 'drop') handleFileDrop(e);
   };
 
@@ -46,19 +49,19 @@ const useDrop = (props: DropProps) => {
   };
 
   return {
-    isoOver,
+    isOver: !!target && over === target,
     getDropProps,
   };
 };
 
 const Drop = (props: DropProps) => {
-  const { isoOver, getDropProps } = useDrop(props);
+  const { isOver, getDropProps } = useDrop(props);
   if (!props.drop) return <>{props.children}</>;
   return (
     <span
       {...getDropProps()}
       className={props.className}
-      {...util.getDataAttribute({ dragover: isoOver ? 'true' : 'false' })}
+      {...util.getDataAttribute({ dragover: isOver ? 'true' : 'false' })}
     >
       {props.children}
     </span>

@@ -3,19 +3,13 @@ import { useInputAble, usePersistFn, util } from '@sheinx/hooks';
 import useClear from '../common/use-clear';
 import useInnerTitle from '../common/use-inner-title';
 import useTip from '../common/use-tip';
+import useInputInfo from '../common/use-input-info';
 import classNames from 'classnames';
 import { useSemantic } from '../common/use-semantic';
 
 import { InputCommonProps, InputSemanticKey } from './input.type';
 import useWithFormConfig from '../common/use-with-form-config';
 import { useConfig } from '../config';
-
-const defaultInfo = (num: number, msg: any) => {
-  if (!msg || msg.length === 0) return null;
-  const text = `${msg.length} / ${num}`;
-  if (msg.length <= num) return text;
-  return new Error(text);
-};
 
 const useInputCommon = <Value, Props extends InputCommonProps<Value>>(props0: Props) => {
   const config = useConfig();
@@ -104,53 +98,19 @@ const useInputCommon = <Value, Props extends InputCommonProps<Value>>(props0: Pr
     onChange: inputAbleProps.onChange,
   });
 
-  const getInfoState = () => {
-    const notNumber = typeof info !== 'number';
-    if (typeof info !== 'function' && typeof info !== 'object' && notNumber) return null;
-    let infoContent: number | ((value: string) => React.ReactNode | Error);
-    if (typeof info === 'object') {
-      infoContent = info.content;
-    } else {
-      infoContent = info;
-    }
-    const notContentNumber = typeof infoContent !== 'number';
-    const textInfo = notContentNumber
-      ? (infoContent as (value: string) => React.ReactNode | Error)
-      : defaultInfo.bind(null, infoContent as number);
-    const error = textInfo(inputAbleProps.value as string);
-    if (!error) return null;
-    const isError = error instanceof Error;
-    const text = isError ? error.message : error;
-    if (!isError && !focused) return null;
-    return { text, error };
-  };
-
-  const infoState = useMemo(getInfoState, [info, inputAbleProps.value, focused]);
-  const infoPopoverProps = {
-    popover: props.popover || (typeof info === 'object' ? info.position : 'bottom-right'),
-    popoverProps: Object.assign(
-      {
-        style: { width: 'auto', fontSize: 12 },
-        adjust: true,
-      },
-      props.popoverProps,
-    ),
-    error:
-      infoState?.error && infoState?.error instanceof Error ? infoState?.error?.message : undefined,
-    tip: <div className={inputClasses?.info}>{infoState?.text}</div>,
-  };
-
-  const infoPopoverNode = useTip({
-    ...infoPopoverProps,
+  const infoPopoverNode = useInputInfo(
+    info,
+    inputAbleProps.value as string,
     focused,
     rootRef,
-    jssStyle: props.jssStyle,
-  });
+    props,
+    inputClasses?.info,
+  );
 
   const mergeSuffix = (
     <React.Fragment>
       {suffix}
-      {infoState?.text && infoPopoverNode}
+      {infoPopoverNode}
       {tipNode}
     </React.Fragment>
   );

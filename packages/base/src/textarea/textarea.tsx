@@ -6,15 +6,10 @@ import useAutoSize from './use-auto-size';
 import classNames from 'classnames';
 import useWithFormConfig from '../common/use-with-form-config';
 import useTip from '../common/use-tip';
+import useInputInfo from '../common/use-input-info';
 import { useConfig } from '../config';
 import useInnerTitle from '../common/use-inner-title';
 
-const defaultInfo = (num: number, msg: any) => {
-  if (!msg || msg.length === 0) return null;
-  const text = `${msg.length} / ${num}`;
-  if (msg.length <= num) return text;
-  return new Error(text);
-};
 const Textarea = (props0: TextareaProps) => {
   const props = useWithFormConfig(props0);
   const {
@@ -135,53 +130,20 @@ const Textarea = (props0: TextareaProps) => {
     ...innerTitleProps,
   });
 
-  const getInfoState = () => {
-    const notNumber = typeof info !== 'number';
-    if (typeof info !== 'function' && typeof info !== 'object' && notNumber) return null;
-    let infoContent: number | ((value: string) => React.ReactNode | Error);
-    if (typeof info === 'object') {
-      infoContent = info.content;
-    } else {
-      infoContent = info;
-    }
-    const notContentNumber = typeof infoContent !== 'number';
-    const textInfo = notContentNumber
-      ? (infoContent as (value: string) => React.ReactNode | Error)
-      : defaultInfo.bind(null, infoContent as number);
-    const error = textInfo(inputAbleProps.value!);
-    if (!error) return null;
-    const isError = error instanceof Error;
-    const text = isError ? error.message : error;
-    if (!isError && !focused) return null;
-    return { text, error }
-  }
-
-  const infoState = useMemo(getInfoState, [info, inputAbleProps.value, focused])
-  const infoPopoverProps = {
-    popover: resetProps.popover || (typeof info === 'object' ? info.position : 'bottom-right'),
-    popoverProps: Object.assign(
-      {
-        style: { width: 'auto', fontSize: 12 },
-        adjust: true,
-      },
-      resetProps.popoverProps,
-    ),
-    error: infoState?.error && infoState?.error instanceof Error ? infoState?.error?.message : undefined,
-    tip: <div className={textareaClasses?.info}>{infoState?.text}</div>,
-  };
-
-  const infoPopoverNode = useTip({
-    ...infoPopoverProps,
+  const infoPopoverNode = useInputInfo(
+    info,
+    inputAbleProps.value!,
     focused,
     rootRef,
-    jssStyle,
-  });
+    props,
+    textareaClasses?.info,
+  );
 
   const mergeSuffix = (
     <React.Fragment>
       {suffix}
       {tipNode}
-      {infoState?.text && infoPopoverNode}
+      {infoPopoverNode}
       {util.isFunc(renderFooter) && (
         <div
           onMouseDown={(e) => {
