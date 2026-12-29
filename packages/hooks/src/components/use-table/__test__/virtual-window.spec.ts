@@ -107,11 +107,13 @@ describe('Table virtual window', () => {
     const first = jest.fn();
     const last = jest.fn();
     act(() => {
-      result.current.scrollToIndex(1, first);
+      result.current.scrollToIndex(5, first);
       result.current.scrollToIndex(3, last);
       result.current.setRowHeight(0, 45);
     });
     expect(viewport.scrollTop).toBe(85);
+    act(() => result.current.handleScroll(scroll(85)));
+    expect(result.current.startIndex).toBe(3);
     expect(first).not.toHaveBeenCalled();
     expect(last).toHaveBeenCalledTimes(1);
     act(() => jest.advanceTimersByTime(350));

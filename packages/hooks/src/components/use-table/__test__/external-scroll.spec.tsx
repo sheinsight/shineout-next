@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react';
-import useTableVirtualExternal from '../use-table-virtual-external';
+import useTableVirtual from '../use-table-virtual';
 
 function viewport() {
   const outer = document.createElement('div');
@@ -12,21 +12,23 @@ function viewport() {
   const options = {
     virtualScrollContainer: () => outer,
     tableRef: { current: table },
-    dataLength: 25,
+    data: Array.from({ length: 25 }, (_, index) => index),
+    columns: [],
+    colgroup: [],
+    rowsInView: 5,
+    rowHeight: 40,
+    scrollRef: { current: document.createElement('div') },
+    innerRef: { current: document.createElement('div') },
     theadHeight: 40,
     tfootHeight: 0,
-    getContentHeight: () => 1040,
-    scrollHeight: 1040,
-    setScrollHeight: jest.fn(),
-    updateIndexAndTopFromTop: jest.fn(),
   };
   return { outer, table, options };
 }
 
-type Options = Parameters<typeof useTableVirtualExternal>[0];
+type Options = Parameters<typeof useTableVirtual>[0];
 function StickyPane(props: Options) {
-  const { externalStickyRef } = useTableVirtualExternal(props);
-  return <div ref={externalStickyRef} />;
+  const { externalStickyRef, startIndex } = useTableVirtual(props);
+  return <div ref={externalStickyRef}>{startIndex}</div>;
 }
 
 const originalObserver = window.ResizeObserver;
@@ -54,31 +56,32 @@ afterEach(() => {
 
 it('consumes the space before the table and then the header before moving rows', () => {
   const { outer, options } = viewport();
-  const move = options.updateIndexAndTopFromTop;
-  const { result, unmount } = renderHook(() => useTableVirtualExternal(options));
+  const remove = jest.spyOn(outer, 'removeEventListener');
+  const { result, unmount } = renderHook(() => useTableVirtual(options));
   expect(result.current.tableOffsetRef.current).toBe(40);
-  expect(move).toHaveBeenLastCalledWith(0);
+  expect(result.current.data[0]).toBe(0);
   fireEvent.scroll(outer, { target: { scrollTop: 55 } });
   expect(result.current.headerOffset).toBe(15);
-  expect(move).toHaveBeenLastCalledWith(0);
+  expect(result.current.data[0]).toBe(0);
   fireEvent.scroll(outer, { target: { scrollTop: 220 } });
   expect(result.current.headerOffset).toBe(40);
-  expect(move).toHaveBeenLastCalledWith(140);
+  expect(result.current.data[0]).toBe(3);
+  expect(result.current.translateStyle).toBe('translate3d(0, -20px, 0)');
   fireEvent.scroll(outer, { target: { scrollTop: 2000 } });
-  expect(move).toHaveBeenLastCalledWith(800);
+  expect(result.current.data).toEqual([20, 21, 22, 23, 24]);
+  expect(result.current.translateStyle).toBe('translate3d(0, 0px, 0)');
+  remove.mockClear();
   unmount();
-  move.mockClear();
-  fireEvent.scroll(outer, { target: { scrollTop: 40 } });
-  expect(move).not.toHaveBeenCalled();
+  expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
 });
 
 it('tracks page scroll for a document root and stops when disabled', () => {
   const { options, table } = viewport();
   let top = 10;
   table.getBoundingClientRect = () => ({ top } as DOMRect);
-  const { rerender } = renderHook(
+  const { result, rerender } = renderHook(
     (disabled) =>
-      useTableVirtualExternal({
+      useTableVirtual({
         ...options,
         disabled,
         virtualScrollContainer: () => document.documentElement,
@@ -87,42 +90,35 @@ it('tracks page scroll for a document root and stops when disabled', () => {
   );
   top = -110;
   fireEvent.scroll(window);
-  expect(options.updateIndexAndTopFromTop).toHaveBeenLastCalledWith(70);
+  expect(result.current.data[0]).toBe(1);
+  expect(result.current.translateStyle).toBe('translate3d(0, -30px, 0)');
   rerender(true);
-  options.updateIndexAndTopFromTop.mockClear();
+  top = -300;
   fireEvent.scroll(window);
-  expect(options.updateIndexAndTopFromTop).not.toHaveBeenCalled();
+  expect(result.current.startIndex).toBe(1);
+  expect(result.current.data).toHaveLength(25);
 });
 
 it('defers measured height changes until scroll settles and cancels pending work on unmount', () => {
   const { options, outer } = viewport();
-  let measured = 1040;
-  const { unmount } = renderHook(() =>
-    useTableVirtualExternal({ ...options, getContentHeight: () => measured }),
-  );
-  measured = 1240;
+  const { result, unmount } = renderHook(() => useTableVirtual(options));
+  act(() => result.current.setRowHeight(0, 240));
   fireEvent.scroll(outer, { target: { scrollTop: 480 } });
-  expect(options.updateIndexAndTopFromTop).toHaveBeenLastCalledWith(500);
-  act(() => {
-    jest.advanceTimersByTime(150);
-  });
-  measured = 1440;
+  expect(result.current.data[0]).toBe(7);
+  expect(result.current.translateStyle).toBe('translate3d(0, -20px, 0)');
+  act(() => { jest.advanceTimersByTime(150); });
+  act(() => result.current.setRowHeight(0, 440));
   fireEvent.scroll(outer);
-  act(() => {
-    jest.advanceTimersByTime(100);
-  });
-  expect(options.setScrollHeight).not.toHaveBeenCalled();
-  act(() => {
-    jest.advanceTimersByTime(100);
-  });
-  expect(options.setScrollHeight).toHaveBeenCalledTimes(1);
-  expect(options.setScrollHeight).toHaveBeenCalledWith(1440);
+  expect(result.current.data[0]).toBe(5);
+  act(() => { jest.advanceTimersByTime(100); });
+  expect(result.current.scrollHeight).toBe(1040);
+  act(() => { jest.advanceTimersByTime(100); });
+  expect(result.current.scrollHeight).toBe(1440);
+  act(() => result.current.setRowHeight(0, 640));
   fireEvent.scroll(outer);
+  expect(jest.getTimerCount()).toBeGreaterThan(0);
   unmount();
-  act(() => {
-    jest.advanceTimersByTime(250);
-  });
-  expect(options.setScrollHeight).toHaveBeenCalledTimes(1);
+  expect(jest.getTimerCount()).toBe(0);
 });
 
 it('compensates a sticky header beyond its lower boundary and removes compensation on reverse scroll', () => {
@@ -136,7 +132,7 @@ it('compensates a sticky header beyond its lower boundary and removes compensati
   const compensation = () => pane.style.getPropertyValue('--sticky-compensation');
   fireEvent.scroll(outer, { target: { scrollTop: 860 } });
   expect(compensation()).toBe('0px');
-  expect(options.updateIndexAndTopFromTop).toHaveBeenLastCalledWith(820);
+  expect(pane.textContent).toBe('20');
   act(() => {
     jest.advanceTimersByTime(160);
   });
@@ -148,7 +144,7 @@ it('compensates a sticky header beyond its lower boundary and removes compensati
     jest.advanceTimersByTime(160);
   });
   expect(compensation()).toBe('0px');
-  expect(options.updateIndexAndTopFromTop).toHaveBeenLastCalledWith(120);
+  expect(pane.textContent).toBe('3');
   unmount();
   expect(disconnect).toHaveBeenCalledTimes(1);
 });
