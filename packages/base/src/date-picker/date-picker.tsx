@@ -46,7 +46,6 @@ const DatePicker = <Value extends DatePickerValueType>(props0: DatePickerProps<V
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const [clickTimes, setClickTimes] = React.useState(0);
   const [isCloseFromConfirm, setIsCloseFromConfirm] = React.useState(false);
-  const [oldDateArr, setOldDateArr] = React.useState<(Date | undefined)[]>([]);
   const inputRef = useRef<{
     inputRef: HTMLInputElement | null;
     inputRefs: (HTMLInputElement | null)[];
@@ -118,17 +117,12 @@ const DatePicker = <Value extends DatePickerValueType>(props0: DatePickerProps<V
 
   const onCollapse = usePersistFn((isOpen: boolean) => {
     if (isOpen) {
-      setOldDateArr(dateArr);
       func.startEdit();
     } else {
       setClickTimes(0);
 
       if (props.needConfirm) {
-        if (!isCloseFromConfirm) {
-          func.handleClear();
-          // 点击空白处关闭面板时，还原到上次的值
-          func.setDateArr(oldDateArr);
-        }
+        if (!isCloseFromConfirm) func.cancelEdit();
       } else {
         func.finishEdit();
 

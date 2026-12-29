@@ -1,61 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { UseDateProps } from './use-date.type';
 import { DatePickerAreaType } from './use-datepicker-format.type';
 import utils from './util';
 import useLatestObj from '../../common/use-latest-obj';
-import dateUtil from './util';
 import usePersistFn from '../../common/use-persist-fn';
 
-interface Context {
-  cachedMonth?: Date;
-  cachedDays: Date[];
-}
 const useDate = (props: UseDateProps) => {
   const { options, position, type } = props;
-  const [currentState, setCurrentState] = useState(props.defaultCurrent || new Date());
-  const { current: context } = useRef<Context>({
-    cachedMonth: undefined,
-    cachedDays: [],
-  });
+  const [currentState, setCurrentState] = useState(() => props.defaultCurrent || new Date());
+  const current = props.current || currentState;
+  const local = utils.transDateWithZone(current, options);
+  const currentYear = local.getFullYear();
+  const currentMonth = local.getMonth() + 1;
+  const days = useMemo(
+    () => utils.getDaysOfMonth(utils.clearHMS(current, options), options),
+    [current.getTime(), options.timeZone, options.weekStartsOn],
+  );
 
-  const current = props.current === undefined || !props.current ? currentState : props.current;
   const setCurrent = (date: Date, type?: DatePickerAreaType) => {
-    if (props.current !== undefined) {
-      props.onCurrentChange?.(date, type);
-    } else {
-      if (date) {
-        setCurrentState(date);
-      }
-    }
+    if (props.current === undefined) setCurrentState(date);
     props.onCurrentChange?.(date, type);
   };
 
-  const isToday = (date: Date) => {
-    const today = utils.newDate(undefined, options);
-    return utils.isSameDay(date, today, options);
-  };
-
-  const getDays = () => {
-    if (!current) return context.cachedDays;
-    const date = utils.clearHMS(current, options);
-    if (
-      context.cachedMonth &&
-      utils.isSameMonth(context.cachedMonth, date, options) &&
-      context.cachedDays.length
-    ) {
-      return context.cachedDays;
-    }
-    context.cachedDays = utils.getDaysOfMonth(date, options);
-    context.cachedMonth = date;
-
-    return context.cachedDays;
-  };
-
-  useEffect(() => {
-    // 当weekStartsOn从0变为1时，需要清空context.cachedDays, 否则会显示不正确的星期顺序
-    context.cachedDays = [];
-  }, [options.weekStartsOn]);
+  const isToday = (date: Date) => utils.isSameDay(date, new Date(), options);
 
   const handleNextYear = usePersistFn(() => {
     const date = utils.addYears(current, 1, options);
@@ -78,7 +46,8 @@ const useDate = (props: UseDateProps) => {
   });
 
   const isCurrentMonth = (date: Date) => {
-    return utils.isSameMonth(date, current, options);
+    const localDate = utils.transDateWithZone(date, options);
+    return localDate.getFullYear() === currentYear && localDate.getMonth() + 1 === currentMonth;
   };
 
   const isDisabled = (date: Date) => {
@@ -163,15 +132,15 @@ const useDate = (props: UseDateProps) => {
     // 当不存在 props.value 时,根据 format 格式返回默认时间字符串
     if (!props.value) {
       return format
-        .replace(/[Hh]+/g, '00')  // HH/hh -> 00
-        .replace(/m+/g, '00')     // mm -> 00
-        .replace(/s+/g, '00')     // ss -> 00
-        .replace(/S+/g, '0')      // SSS -> 0
-        .replace(/A/g, 'AM')      // A -> AM
-        .replace(/a/g, 'am');     // a -> am
+        .replace(/[Hh]+/g, '00') // HH/hh -> 00
+        .replace(/m+/g, '00') // mm -> 00
+        .replace(/s+/g, '00') // ss -> 00
+        .replace(/S+/g, '0') // SSS -> 0
+        .replace(/A/g, 'AM') // A -> AM
+        .replace(/a/g, 'am'); // a -> am
     }
 
-    return dateUtil.format(props.value, format, options);
+    return utils.format(props.value, format, options);
   };
 
   const isInRange = (date: Date) => {
@@ -179,14 +148,14 @@ const useDate = (props: UseDateProps) => {
     if (!start || !end) return false;
     if (type === 'week') {
       if (start) {
-        start = dateUtil.changeDate(start, 'weekday', 0, options);
+        start = utils.changeDate(start, 'weekday', 0, options);
       }
       if (end) {
-        end = dateUtil.changeDate(end, 'weekday', 6, options);
+        end = utils.changeDate(end, 'weekday', 6, options);
       }
     }
-    const compareStart = dateUtil.compareDay(date, start, 0, options);
-    const compareEnd = dateUtil.compareDay(date, end, 0, options);
+    const compareStart = utils.compareDay(date, start, 0, options);
+    const compareEnd = utils.compareDay(date, end, 0, options);
     if (compareStart === 0 && compareEnd === 0) return 'start-end';
     if (compareStart === 0) return 'start';
     if (compareEnd === 0) return 'end';
@@ -199,7 +168,7 @@ const useDate = (props: UseDateProps) => {
     handleNextMonth,
     handlePrevYear,
     handlePrevMonth,
-    getDays,
+    getDays: () => days,
     isToday,
     isDisabled,
     isActive,
@@ -211,9 +180,6 @@ const useDate = (props: UseDateProps) => {
     getTimeStr,
     getDateWithTime,
   });
-
-  const currentYear = utils.getDateInfo(current, 'year', options);
-  const currentMonth = utils.getDateInfo(current, 'month', options) + 1;
 
   return {
     current,
