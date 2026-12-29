@@ -52,25 +52,61 @@ export function flatten(data: Result, skipArray?: boolean) {
   recurse(data, '');
   return result;
 }
+
+// Collect destinations before deleting any keys. A lexical sort moves row 9
+// across row 10 in the wrong order and can overwrite a value before it is read.
+function shiftRows(obj: Result, name: string, index: number, step: 1 | -1, moved: Result = {}) {
+  const prefix = name + '[';
+  const remove: string[] = [];
+  let rows: unknown[] | undefined;
+  Object.keys(obj).forEach((key) => {
+    if (step < 0 && key === name) {
+      const value = obj[key];
+      if (Array.isArray(value)) rows = value;
+      return;
+    }
+    if (!key.startsWith(prefix)) return;
+    const match = /^(0|[1-9]\d*)\](?=$|[.[])/.exec(key.slice(prefix.length));
+    if (!match) return;
+    const row = Number(match[1]);
+    if (row < index || !Number.isSafeInteger(row)) return;
+    if (!Number.isSafeInteger(row + step)) throw new RangeError('Invalid row index');
+    if (step > 0 || row !== index) {
+      const rest = key.slice(prefix.length + match[0].length);
+      moved[prefix + (row + step) + ']' + rest] = obj[key];
+    }
+    remove.push(key);
+  });
+  // Check ordinary property restrictions before mutating either representation.
+  const stale = remove.filter((key) => !(key in moved));
+  const extensible = Object.isExtensible(obj);
+  if (
+    stale.some((key) => !Object.getOwnPropertyDescriptor(obj, key)?.configurable) ||
+    Object.keys(moved).some((key) => {
+      const prop = Object.getOwnPropertyDescriptor(obj, key);
+      if (prop) return !prop.writable;
+      if (!extensible) return true;
+      let parent = Object.getPrototypeOf(obj);
+      while (parent && key in parent) {
+        const inherited = Object.getOwnPropertyDescriptor(parent, key);
+        if (inherited) return !inherited.writable;
+        parent = Object.getPrototypeOf(parent);
+      }
+      return false;
+    })
+  )
+    throw new TypeError('Cannot shift read-only rows');
+  rows?.splice(index, 1);
+  stale.forEach((key) => delete obj[key]);
+  Object.assign(obj, moved);
+}
+
 export function insertValue(obj: insertObject, name: string, index: number, value: any) {
-  Object.keys(obj)
-    .filter((n) => n.indexOf(`${name}[`) === 0)
-    .sort()
-    .reverse()
-    .forEach((n) => {
-      // const reg = new RegExp(`${name}\\[(\\d+)\\]`)
-      const reg = new RegExp(`${name.replace(/\[/g, '\\[').replace(/\]/g, '\\]')}\\[(\\d+)\\]`);
-      const match = reg.exec(n);
-      const i = parseInt((match as RegExpExecArray)[1], 10);
-      if (i < index) return;
-      const newName = n.replace(reg, `${name}[${i + 1}]`);
-      if (obj[n]) obj[newName] = obj[n];
-      delete obj[n];
-    });
   const newValue = flatten({ [`${name}[${index}]`]: value });
   Object.keys(newValue).forEach((k) => {
-    if (newValue[k] !== undefined) obj[k] = newValue[k];
+    if (newValue[k] === undefined) delete newValue[k];
   });
+  shiftRows(obj, name, index, 1, newValue);
 }
 
 export type SpliceValue = {
@@ -78,28 +114,5 @@ export type SpliceValue = {
 };
 
 export function spliceValue(obj: SpliceValue, name: keyof SpliceValue & string, index: number) {
-  const names = Object.keys(obj)
-    .filter((n) => n === name || n.indexOf(`${name}[`) === 0)
-    .sort();
-
-  names.forEach((n) => {
-    if (n === name && !Array.isArray(obj[name])) return;
-
-    if (n === name && Array.isArray(obj[name])) {
-      obj[name].splice(index, 1);
-      return;
-    }
-
-    const reg = new RegExp(`${name.replace(/\[/g, '\\[').replace(/\]/g, '\\]')}\\[(\\d+)\\]`);
-    const match = reg.exec(n);
-    const i = parseInt((match as RegExpExecArray)[1], 10);
-    if (i < index) return;
-    if (i === index) {
-      delete obj[n];
-      return;
-    }
-    const newName = n.replace(reg, `${name}[${i - 1}]`);
-    obj[newName] = obj[n];
-    delete obj[n];
-  });
+  shiftRows(obj, name, index, -1);
 }
