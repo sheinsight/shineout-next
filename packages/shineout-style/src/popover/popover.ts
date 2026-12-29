@@ -1,7 +1,7 @@
 import token from '@sheinx/theme';
 import { JsStyles } from '../jss-style';
 import { PopoverClasses } from '@sheinx/base';
-import { tooltipAnimation, arrowClipPath } from '../tooltip/tooltip';
+import { tooltipAnimation, arrowClipPath, popupAnimation } from '../tooltip/tooltip';
 
 export type PopoverClassType = keyof PopoverClasses;
 
@@ -14,6 +14,24 @@ const extraArrowGap = 'var(--popover-arrow-gap-extra, 0px)';
 const arrowBorderColor = `var(--popover-border-color, ${token.popoverBorderColor})`
 const poyfillPos = `calc((${hideArrowGap} + ${extraArrowGap}) * -1)`;
 const poyfillHeight = `calc((${hideArrowGap} + ${extraArrowGap}))`;
+
+function arrowShadow(color: string) {
+  return `drop-shadow(0 1px 0 ${color}) drop-shadow(0 -1px 0 ${color}) drop-shadow(1px 0 0 ${color}) drop-shadow(-1px 0 0 ${color})`;
+}
+
+function popoverColors(
+  borderColor: string,
+  backgroundColor: string,
+  content: { '& $content'?: { color: string } } = {},
+) {
+  return {
+    borderColor,
+    backgroundColor,
+    ...content,
+    '& > $arrow': { filter: arrowShadow(borderColor) },
+    '& > $arrow::before': { backgroundColor },
+  };
+}
 
 const popoverStyle: JsStyles<PopoverClassType> = {
   ...tooltipAnimation,
@@ -34,7 +52,7 @@ const popoverStyle: JsStyles<PopoverClassType> = {
       height: arrowHeight,
       pointerEvents: 'none',
       transformOrigin: 'center center',
-      filter: `drop-shadow(0 1px 0 ${arrowBorderColor}) drop-shadow(0 -1px 0 ${arrowBorderColor}) drop-shadow(1px 0 0 ${arrowBorderColor}) drop-shadow(-1px 0 0 ${arrowBorderColor})`,
+      filter: arrowShadow(arrowBorderColor),
       '&::before': {
         display: 'block',
         content: '""',
@@ -155,95 +173,65 @@ const popoverStyle: JsStyles<PopoverClassType> = {
       transform: 'translate(-11px, 0) rotate(-90deg)'
     },
 
-    '&[data-soui-type="danger"]': {
-      borderColor: token.popoverDangerBorderColor,
-      backgroundColor: token.popoverDangerBackgroundColor,
-      '& > $arrow': {
-        filter: `drop-shadow(0 1px 0 ${token.popoverDangerBorderColor}) drop-shadow(0 -1px 0 ${token.popoverDangerBorderColor}) drop-shadow(1px 0 0 ${token.popoverDangerBorderColor}) drop-shadow(-1px 0 0 ${token.popoverDangerBorderColor})`,
-      },
-      '& > $arrow::before': {
-        backgroundColor: token.popoverDangerBackgroundColor,
-      },
-    },
-    '&[data-soui-type="info"]': {
-      borderColor: token.popoverInfoBorderColor,
-      backgroundColor: token.popoverInfoBackgroundColor,
-      '& > $arrow': {
-        filter: `drop-shadow(0 1px 0 ${token.popoverInfoBorderColor}) drop-shadow(0 -1px 0 ${token.popoverInfoBorderColor}) drop-shadow(1px 0 0 ${token.popoverInfoBorderColor}) drop-shadow(-1px 0 0 ${token.popoverInfoBorderColor})`,
-      },
-      '& > $arrow::before': {
-        backgroundColor: token.popoverInfoBackgroundColor,
-      },
-    },
-    '&[data-soui-type="warning"]': {
-      borderColor: token.popoverWarningBorderColor,
-      backgroundColor: token.popoverWarningBackgroundColor,
-      '& > $arrow': {
-        filter: `drop-shadow(0 1px 0 ${token.popoverWarningBorderColor}) drop-shadow(0 -1px 0 ${token.popoverWarningBorderColor}) drop-shadow(1px 0 0 ${token.popoverWarningBorderColor}) drop-shadow(-1px 0 0 ${token.popoverWarningBorderColor})`,
-      },
-      '& > $arrow::before': {
-        backgroundColor: token.popoverWarningBackgroundColor,
-      },
-    },
-    '&[data-soui-type="success"]': {
-      borderColor: token.popoverSuccessBorderColor,
-      backgroundColor: token.popoverSuccessBackgroundColor,
-      '& > $arrow': {
-        filter: `drop-shadow(0 1px 0 ${token.popoverSuccessBorderColor}) drop-shadow(0 -1px 0 ${token.popoverSuccessBorderColor}) drop-shadow(1px 0 0 ${token.popoverSuccessBorderColor}) drop-shadow(-1px 0 0 ${token.popoverSuccessBorderColor})`,
-      },
-      '& > $arrow::before': {
-        backgroundColor: token.popoverSuccessBackgroundColor,
-      },
-    },
-    '&[data-soui-type="error"]': {
-      borderColor: token.popoverErrorBorderColor,
-      backgroundColor: token.popoverErrorBackgroundColor,
-      '& $content': { color: token.popoverErrorFontColor },
-      '& > $arrow': {
-        filter: `drop-shadow(0 1px 0 ${token.popoverErrorBorderColor}) drop-shadow(0 -1px 0 ${token.popoverErrorBorderColor}) drop-shadow(1px 0 0 ${token.popoverErrorBorderColor}) drop-shadow(-1px 0 0 ${token.popoverErrorBorderColor})`,
-      },
-      '& > $arrow::before': {
-        backgroundColor: token.popoverErrorBackgroundColor,
-      },
-    },
+    '&[data-soui-type="danger"]': popoverColors(
+      token.popoverDangerBorderColor,
+      token.popoverDangerBackgroundColor,
+    ),
+    '&[data-soui-type="info"]': popoverColors(
+      token.popoverInfoBorderColor,
+      token.popoverInfoBackgroundColor,
+    ),
+    '&[data-soui-type="warning"]': popoverColors(
+      token.popoverWarningBorderColor,
+      token.popoverWarningBackgroundColor,
+    ),
+    '&[data-soui-type="success"]': popoverColors(
+      token.popoverSuccessBorderColor,
+      token.popoverSuccessBackgroundColor,
+    ),
+    '&[data-soui-type="error"]': popoverColors(
+      token.popoverErrorBorderColor,
+      token.popoverErrorBackgroundColor,
+      { '& $content': { color: token.popoverErrorFontColor } },
+    ),
   },
   wrapperOpen: {
     display: 'block',
     '&[data-soui-position^="bottom"]': {
-      animation: '$fadeIn 200ms ease, $moveBottom 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('Bottom', ''),
     },
     '&[data-soui-position^="bottom-left"]': {
-      animation: '$fadeIn 200ms ease, $moveBottomLeft 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('BottomLeft', ''),
     },
     '&[data-soui-position^="bottom-right"]': {
-      animation: '$fadeIn 200ms ease, $moveBottomRight 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('BottomRight', ''),
     },
     '&[data-soui-position^="top"]': {
-      animation: '$fadeIn 200ms ease, $moveTop 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Top'),
     },
     '&[data-soui-position^="top-left"]': {
-      animation: '$fadeIn 200ms ease, $moveTopLeft 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('TopLeft', ''),
     },
     '&[data-soui-position^="top-right"]': {
-      animation: '$fadeIn 200ms ease, $moveTopRight 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('TopRight', ''),
     },
     '&[data-soui-position^="left"]': {
-      animation: '$fadeIn 200ms ease, $moveLeft 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Left'),
     },
     '&[data-soui-position^="left-top"]': {
-      animation: '$fadeIn 200ms ease, $moveLeftTop 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('LeftTop'),
     },
     '&[data-soui-position^="left-bottom"]': {
-      animation: '$fadeIn 200ms ease, $moveLeftBottom 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('LeftBottom'),
     },
     '&[data-soui-position^="right"]': {
-      animation: '$fadeIn 200ms ease, $moveRight 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Right'),
     },
     '&[data-soui-position^="right-top"]': {
-      animation: '$fadeIn 200ms ease, $moveRightTop 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('RightTop'),
     },
     '&[data-soui-position^="right-bottom"]': {
-      animation: '$fadeIn 200ms ease, $moveRightBottom 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('RightBottom'),
     },
   },
   wrapperNoAnimation: {
