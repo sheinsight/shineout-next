@@ -7,10 +7,14 @@ import Result from './result';
 import { useInputClick } from './useInputClick';
 import { getLocale, useConfig } from '../config';
 import icons from '../icons';
-import { produce } from 'immer';
+import { Immer } from 'immer';
 import useWithFormConfig from '../common/use-with-form-config';
 import { FormFieldContext } from '../form/form-field-context';
 import { useSemantic } from '../common/use-semantic';
+
+// The hooks package disables auto-freezing on the shared Immer instance.
+// Keep replacement results frozen independently of which hooks have run.
+const { produce } = new Immer({ autoFreeze: true });
 
 const Upload = <T,>(props0: UploadProps<T>) => {
   const props = useWithFormConfig(props0);

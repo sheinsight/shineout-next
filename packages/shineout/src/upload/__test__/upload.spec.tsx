@@ -331,6 +331,38 @@ describe('Upload[Drop onStart]', () => {
   });
 });
 describe('Upload[Multiple]', () => {
+  test('replacing a result drops only that item and preserves the controlled input', () => {
+    const value = [{ name: 'first.txt' }, { name: 'second.txt' }, { name: 'last.txt' }];
+    const onChange = jest.fn();
+    const filesFilter = jest.fn((_files: File[]) => []);
+    const { getByText } = render(
+      <UploadTest
+        value={value}
+        renderResult={(item: { name: string }) => item.name}
+        drop
+        accept='.txt'
+        filesFilter={filesFilter}
+        onChange={onChange}
+      />,
+    );
+    const target = getByText('second.txt');
+    fireEvent.drop(target, { dataTransfer: { files: [new File([''], 'skip.png')] } });
+    expect(onChange).not.toHaveBeenCalled();
+    const replacement = new File(['sample'], 'replacement.txt');
+    fireEvent.drop(target, { dataTransfer: { files: [replacement] } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0][0];
+    expect(next).toEqual([{ name: 'first.txt' }, { name: 'last.txt' }]);
+    expect(next[1]).toBe(value[2]);
+    expect(Object.isFrozen(next)).toBe(true);
+    expect(Object.isFrozen(next[0])).toBe(true);
+    expect(value.map((item) => item.name)).toEqual(['first.txt', 'second.txt', 'last.txt']);
+    expect(filesFilter).not.toHaveBeenCalled();
+    jest.runOnlyPendingTimers();
+    expect(filesFilter).toHaveBeenCalledTimes(1);
+    expect(filesFilter.mock.calls[0][0][0]).toBe(replacement);
+  });
+
   test('should render when set multiple', async () => {
     const { container } = render(<UploadTest name='file' multiple />);
 
