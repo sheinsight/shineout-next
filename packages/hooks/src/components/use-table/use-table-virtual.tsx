@@ -3,15 +3,6 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { TableFormatColumn } from './use-table.type';
 import useTableVirtualExternal from './use-table-virtual-external';
 
-// 找出最大的连续数字的个数
-function getMaxRowSpanLength(input: number[]) {
-  const map = new Map();
-  for (const num of input) {
-    map.set(num, (map.get(num) || 0) + 1);
-  }
-  return Math.max(...Array.from(map.values()));
-}
-
 interface UseTableVirtualProps {
   virtual?: boolean | 'lazy';
   data: any[];
@@ -51,60 +42,26 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
   const rowsInView = props.rowsInView === 0 ? props.data.length : props.rowsInView;
 
   const rowSpanInfo = useMemo(() => {
-    const rowSpanColumns = props.columns.filter((col) => typeof col.rowSpan === 'function');
-    if (rowSpanColumns.length === 0) return null;
+    const { data } = props;
+    const columns = props.columns.filter((col) => typeof col.rowSpan === 'function');
+    if (!columns.length) return null;
 
-    const _rowSpanInfos = [];
-    const totalLength = props.data.length;
-    for (let i = 0; i < totalLength; i++) {
-      let startIndex = i;
-      const _rowSpanInfo = rowSpanColumns.map((col) => {
-        const { rowSpan } = col;
-
-        function getRowSpanCount(index: number, _count: number): number {
-          let count = _count;
-          if (index === totalLength - 1) return count;
-          let prevRowData = props.data[index];
-          let nextRowData = props.data[index + 1];
-          if (rowSpan!(prevRowData, nextRowData)) {
-            count = count + 1;
-            getRowSpanCount(index + 1, count);
-          }
-          return count;
-        }
-
-        const count = getRowSpanCount(i, 1);
-
-        return [startIndex, startIndex + count - 1];
-      });
-      _rowSpanInfos.push(_rowSpanInfo);
-    }
-
-    for (let i = 0; i < _rowSpanInfos.length; i++) {
-      if (i === _rowSpanInfos.length - 1) break;
-      const spans1 = _rowSpanInfos[i];
-      const spans2 = _rowSpanInfos[i + 1];
-      for (let j = 0; j < spans1.length; j++) {
-        const [startIndex1, endIndex1] = spans1[j];
-        const [startIndex2] = spans2[j];
-        if (endIndex1 === startIndex2) {
-          spans2[j][0] = startIndex1;
-        }
+    // 各列独立记录当前合并组的首行。不同列的组可能重叠，不能共用一个起点。
+    const starts = columns.map(() => 0);
+    const rowSpanIndexArray: number[] = [];
+    let maxRowSpan = 0;
+    for (let i = 0; i < data.length; i++) {
+      let start = i;
+      for (let j = 0; j < columns.length; j++) {
+        const { rowSpan } = columns[j];
+        if (i && !rowSpan!(data[i - 1], data[i])) starts[j] = i;
+        start = Math.min(start, starts[j]);
       }
+      // 两列的合并范围可能交错，起点的重复次数不一定等于合并行数。
+      maxRowSpan = Math.max(maxRowSpan, i - start + 1);
+      rowSpanIndexArray.push(start);
     }
-
-    const resultArr = _rowSpanInfos.map((_rowSpanInfo) => {
-      const startIndexs = _rowSpanInfo.map((arr) => arr[0]);
-      return Math.min(...startIndexs);
-    });
-
-    // 根据data计算出实际需要的最大合并行数
-    const _maxRowSpan = getMaxRowSpanLength(resultArr)
-
-    return _maxRowSpan > 1 ? {
-      rowSpanIndexArray: resultArr,
-      maxRowSpan: _maxRowSpan,
-    } : null;
+    return maxRowSpan > 1 ? { rowSpanIndexArray, maxRowSpan } : null;
   }, [props.data, props.columns]);
 
   const { current: context } = useRef({
@@ -183,19 +140,16 @@ const useTableVirtual = (props: UseTableVirtualProps) => {
       sum += currentRowHeight;
       let rowSpanHeight = 0;
       if (rowSpanInfo) {
-        const siblingsIndexs = [];
-        for (let k = i; k < rowSpanInfo.maxRowSpan + i; k++) {
-          if (rowSpanInfo.rowSpanIndexArray[k] <= i && k > i) {
-            siblingsIndexs.push(k);
-          }
-        }
-        for (let j = 0; j < siblingsIndexs.length; j++) {
-          // 在当前滚动容器滚动一屏上方销毁tr，不在可见区域内销毁重建，避免引起可见的单元格（合并的）内容闪烁
-          if(rowSpanHeight < scrollContainerHeight) {
-          const index = siblingsIndexs[j];
-          context.rowSpanRows += 1;
-          rowSpanHeight += strictRowHeight || context.cachedHeight[index] || props.rowHeight;
-        }
+        const { rowSpanIndexArray } = rowSpanInfo;
+        // 最早起点只会向后移动，超出当前行或累计一屏高度即可停止。
+        for (
+          let k = i + 1;
+          k < rowSpanIndexArray.length && rowSpanHeight < scrollContainerHeight;
+          k++
+        ) {
+          if (rowSpanIndexArray[k] > i) break;
+          rowSpanHeight += strictRowHeight || context.cachedHeight[k] || props.rowHeight;
+          context.rowSpanRows++;
         }
       }
       if (scrollTop < sum + rowSpanHeight || i === maxIndex) {
