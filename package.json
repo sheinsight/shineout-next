@@ -17,6 +17,7 @@
     "build:changelog": "node ./scripts/build-changelog.js",
     "build": "node ./scripts/doc-replace.js && pnpm run build:doc",
     "build:pkg": "node ./scripts/build-index && pnpm run build:bundless && pnpm run build:bundle",
+    "build:umd:modern": "node ./scripts/build-index && cross-env NODE_ENV=production node ./packages/shineout/scripts/build-modern-umd.js",
     "build:bundless": "pnpm --filter=./packages/* run build",
     "build:bundle": "pnpm --filter=./packages/shineout run build:bundle ",
     "build:watch": "pnpm --filter=./packages/* run build:watch",

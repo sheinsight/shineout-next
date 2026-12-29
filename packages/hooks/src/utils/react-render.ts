@@ -38,7 +38,10 @@ if (mainVersion >= 18 && typeof fullClone.createRoot === 'function') {
 type PendingItem = { node: React.ReactElement; container: ContainerType };
 let pendingQueue: PendingItem[] | null = null;
 
-if (!createRoot && mainVersion >= 18) {
+// A standalone browser script must use the supplied ReactDOM global only.
+// Module builds may still resolve React 19's separate client entry point.
+declare const __SHINEOUT_STANDALONE__: boolean;
+if (typeof __SHINEOUT_STANDALONE__ === 'undefined' && !createRoot && mainVersion >= 18) {
   pendingQueue = [];
   // 用字符串拼接绕过 webpack 静态分析，避免 React 17 下因 react-dom/client 不存在而构建报错
   const clientModule = 'react-dom' + '/client';
