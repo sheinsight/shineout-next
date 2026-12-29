@@ -14,16 +14,14 @@ import {
 } from '@sheinx/hooks';
 import { Spin } from '../spin';
 import { AbsoluteList } from '../absolute-list';
-import useInnerTitle from '../common/use-inner-title';
+import usePickerHeader, { isPickerEmpty } from '../select/use-picker-header';
 import AnimationList from '../animation-list';
 import { CascaderClasses } from '../cascader/cascader.type';
 import { CascaderProps } from './cascader.type';
 import CascaderList from './list';
 import CascaderFilterList from './filter-list';
 import Result from '../select/result';
-import Icons from '../icons';
 import useWithFormConfig from '../common/use-with-form-config';
-import useTip from '../common/use-tip';
 import { FormFieldContext } from '../form/form-field-context';
 
 import { useConfig, getLocale } from '../config';
@@ -46,7 +44,6 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     adjust = true,
     width,
     height = defaultHeight,
-    className,
     hideTag = false,
     defaultValue,
     wideMatch,
@@ -55,14 +52,10 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     data = [],
     keygen,
     childrenKey = 'children' as ObjectKey<DataItem>,
-    border = true,
     open: openProp,
     mode,
-    innerTitle,
     multiple,
     disabled: disabledProp,
-    clearable,
-    underline,
     loading,
     singleRemove = false,
     loader,
@@ -77,7 +70,6 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     resultClassName,
     renderUnmatched,
     renderOptionList,
-    showArrow = true,
     compressed,
     compressedBound,
     position: positionProp = 'bottom-left',
@@ -118,12 +110,11 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     config.cascader,
   );
 
-
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>();
   const [path, setPath] = useState<KeygenResult[]>([]);
   const isPreventBlur = useRef(false);
   const blurEvent = useRef<(() => void) | null>();
-  const inputRef = useRef<HTMLInputElement>();
   const isFirstRender = useRef(true);
   const prevData = usePrevious(data);
 
@@ -190,16 +181,7 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     }
   });
 
-  const {
-    open,
-    position,
-    targetRef,
-    popupRef,
-    openPop,
-    closePop,
-    Provider: PopupProvider,
-    providerValue: popupProviderValue,
-  } = usePopup({
+  const popup = usePopup({
     open: openProp,
     onCollapse: onCollapse,
     disabled: false,
@@ -207,50 +189,23 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     position: util.getRTLPosition(positionProp as any, direction === 'rtl'),
     esc: config.popupEsc,
   });
+  const { open, position, targetRef, popupRef, closePop, openPop } = popup;
 
-  const tipNode = useTip({
-    popover: props.popover,
-    popoverProps: props.popoverProps,
-    error: props.error,
-    tip: props.tip,
+  const isEmpty = isPickerEmpty(value, mode !== undefined);
+
+  const { tipNode, rootClass, focusAndOpen, renderPickerHeader } = usePickerHeader(props, {
+    kind: 'cascader',
+    popup,
     focused,
-    rootRef: targetRef,
-    jssStyle: props.jssStyle,
+    inputRef,
+    styles,
+    semClass,
+    semStyle,
+    disabled: disabled === true,
+    empty: isEmpty,
+    hasTitleValue: Array.isArray(value) ? value.length > 0 : !!value,
+    virtual,
   });
-
-  const checkEmpty = () => {
-    let isEmpty;
-    if (mode !== undefined) {
-      isEmpty = !value || (Array.isArray(value) && value.length === 0);
-    } else {
-      isEmpty = util.isEmpty(value);
-    }
-
-    return isEmpty;
-  };
-
-  const isEmpty = checkEmpty();
-
-  const rootClass = classNames(
-    className,
-    styles?.rootClass,
-    styles?.wrapper,
-    isEmpty && styles.wrapperEmpty,
-    disabled === true && styles?.wrapperDisabled,
-    focused && disabled !== true && styles?.wrapperFocus,
-    innerTitle && styles?.wrapperInnerTitle,
-    virtual && styles.virtual,
-    size === 'small' && styles?.wrapperSmall,
-    size === 'large' && styles?.wrapperLarge,
-    (!!props.error || props.status === 'error') && styles?.wrapperError,
-    clearable && styles?.clearable,
-    !border && styles?.wrapperNoBorder,
-    !!underline && styles?.wrapperUnderline,
-    {
-      [styles?.multiple]: multiple,
-    },
-    semClass('root'),
-  );
 
   const getRenderItem = (data: DataItem, active?: boolean, id?: Value[0]) => {
     return typeof renderItemProp === 'function'
@@ -274,8 +229,9 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     // 计算渲染项数组，包含父节点或不含
     const items = props.showParent
       ? [
-          ...((datum.getPath(datum.getKey(data))?.path ?? [])
-            .map(p => datum.getDataByValues(p)) ?? []),
+          ...((datum.getPath(datum.getKey(data))?.path ?? []).map((p) =>
+            datum.getDataByValues(p),
+          ) ?? []),
           data,
         ]
       : [data];
@@ -304,29 +260,6 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
   };
 
   // 点击结果框的处理方法
-  const handleResultClick = usePersistFn((e) => {
-    if (disabled === true) return;
-    if (!focused) {
-      inputRef.current?.focus();
-    }
-    if (open) {
-      if (e.target.tagName === 'INPUT') {
-        return;
-      }
-      closePop();
-    } else {
-      openPop();
-    }
-  });
-
-  const focusAndOpen = () => {
-    if (!focused) {
-      inputRef.current?.focus();
-    } else {
-      openPop();
-    }
-  };
-
   const handleFilter = (text: string, from?: string) => {
     if (from !== 'blur') {
       focusAndOpen();
@@ -461,63 +394,6 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     onBlur?.(e);
   });
 
-  // innerTitle 模式
-  const renderInnerTitle = useInnerTitle({
-    open: open || (value && util.isArray(value) ? value.length > 0 : !!value),
-    size,
-    jssStyle,
-    innerTitle,
-  });
-
-  const renderClearable = () => {
-    if (!mode !== undefined && !showArrow) return null;
-    const defaultIcon = compressed || multiple ? Icons.cascader.More : Icons.cascader.DropdownArrow;
-    const arrow = (
-      <span
-        className={classNames(
-          compressed && styles.compressedIcon,
-          styles.arrowIcon,
-          open && !compressed && styles.arrowIconOpen,
-        )}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
-    const close = (
-      <span className={styles.clearIcon} onClick={handleClear}>
-        {Icons.cascader.Close}
-      </span>
-    );
-
-    return (
-      <>
-        {close}
-        {!open && !isEmpty && !focused && arrow}
-      </>
-    );
-  };
-
-  const renderIcon = () => {
-    if ((clearable && !isEmpty && open) || (clearable && !isEmpty && disabled !== true)) {
-      return renderClearable();
-    }
-    if (!mode !== undefined && !showArrow) return null;
-    const defaultIcon = compressed || multiple ? Icons.cascader.More : Icons.cascader.DropdownArrow;
-    return (
-      <span
-        className={classNames(
-          (compressed || multiple) && styles.compressedIcon,
-          styles.arrowIcon,
-          open && !compressed && styles.arrowIconOpen,
-        )}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
-  };
-
   const renderResultContent = (contentProps: any) => {
     const { children } = contentProps;
     return (
@@ -527,64 +403,43 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     );
   };
 
-  const renderResult = () => {
-    const result = (
-      <div className={classNames(styles?.result)}>
-        <Result<DataItem, Value>
-          jssStyle={jssStyle}
-          size={size}
-          value={value}
-          closeable={singleRemove && multiple}
-          classes={styles}
-          data={data}
-          focus={open}
-          keygen={keygen}
-          disabled={disabled}
-          compressed={compressed}
-          renderCompressed={renderCompressed}
-          compressedBound={compressedBound}
-          compressedClassName={compressedClassName}
-          multiple={true}
-          placeholder={placeholder}
-          renderItem={renderItem as any}
-          childrenKey={childrenKey}
-          renderResult={getRenderResult as any}
-          resultClassName={resultClassName}
-          renderUnmatched={renderUnmatched}
-          renderResultContent={hideTag && !multiple ? renderResultContent : undefined}
-          allowOnFilter={showInput}
-          inputText={inputText}
-          filterText={filterText}
-          onFilter={handleFilter}
-          onRef={inputRef}
-          onRemove={handleRemove}
-          onResultItemClick={handleResultItemClick}
-          checkUnMatched={checkUnMatched}
-          getDataByValues={getDataByValues as any}
-          setInputText={setInputText}
-        ></Result>
-      </div>
+  const renderResult = () =>
+    renderPickerHeader(
+      <Result<DataItem, Value>
+        jssStyle={jssStyle}
+        size={size}
+        value={value}
+        closeable={singleRemove && multiple}
+        classes={styles}
+        data={data}
+        focus={open}
+        keygen={keygen}
+        disabled={disabled}
+        compressed={compressed}
+        renderCompressed={renderCompressed}
+        compressedBound={compressedBound}
+        compressedClassName={compressedClassName}
+        multiple={true}
+        placeholder={placeholder}
+        renderItem={renderItem as any}
+        childrenKey={childrenKey}
+        renderResult={getRenderResult as any}
+        resultClassName={resultClassName}
+        renderUnmatched={renderUnmatched}
+        renderResultContent={hideTag && !multiple ? renderResultContent : undefined}
+        allowOnFilter={showInput}
+        inputText={inputText}
+        filterText={filterText}
+        onFilter={handleFilter}
+        onRef={inputRef}
+        onRemove={handleRemove}
+        onResultItemClick={handleResultItemClick}
+        checkUnMatched={checkUnMatched}
+        getDataByValues={getDataByValues as any}
+        setInputText={setInputText}
+      />,
+      handleClear,
     );
-
-    return (
-      <PopupProvider value={popupProviderValue}>
-        <div
-          className={classNames(
-            styles?.resultWrapper,
-            styles?.wrapperPaddingBox,
-            styles?.wrapperInnerTitleTop,
-            styles?.wrapperInnerTitleBottom,
-            semClass('header'),
-          )}
-          style={semStyle('header')}
-          onClick={handleResultClick}
-        >
-          {renderInnerTitle(result)}
-          <div className={styles.iconWrapper}>{renderIcon()}</div>
-        </div>
-      </PopupProvider>
-    );
-  };
   const renderList = () => {
     let tempData: any = filterData;
     let cascaderList: React.ReactNode[] = [
@@ -763,7 +618,7 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
     if (!value) return;
     datum.setValue(value);
 
-    if(!open) return
+    if (!open) return;
     updatePathByValue();
   }, [value, open]);
 
@@ -842,7 +697,12 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
           <AnimationList
             onRef={popupRef}
             show={open}
-            className={classNames(styles?.pickerWrapper, open && styles?.pickerWrapperShow, props.popupClassName, semClass('popup'))}
+            className={classNames(
+              styles?.pickerWrapper,
+              open && styles?.pickerWrapperShow,
+              props.popupClassName,
+              semClass('popup'),
+            )}
             display={'block'}
             type='scale-y'
             duration={'fast'}

@@ -16,7 +16,7 @@ import {
 import { SelectClasses } from './select.type';
 import { SelectPropsBase, OptionListRefType, SelectSemanticKey } from './select.type';
 import { AbsoluteList } from '../absolute-list';
-import useInnerTitle from '../common/use-inner-title';
+import usePickerHeader, { isPickerEmpty } from './use-picker-header';
 import AnimationList from '../animation-list';
 import Spin from '../spin';
 import Result from './result';
@@ -25,7 +25,6 @@ import TreeList from './list-tree';
 import Icons from '../icons';
 import ColumnsList from './list-columns';
 import useWithFormConfig from '../common/use-with-form-config';
-import useTip from '../common/use-tip';
 import { getLocale, useConfig } from '../config';
 import { FormFieldContext } from '../form/form-field-context';
 import { useSemantic } from '../common/use-semantic';
@@ -36,7 +35,6 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
   const { locale, direction } = config;
   const {
     jssStyle,
-    className,
     size,
     data,
     adjust = true,
@@ -47,9 +45,6 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     value: valueProp,
     defaultValue,
     prediction,
-    innerTitle,
-    underline,
-    border = true,
     columns = 1,
     columnsTitle,
     columnWidth = 160,
@@ -68,10 +63,8 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     open: openProp,
     lineHeight,
     itemsInView,
-    showArrow = true,
     disabled,
     separator,
-    clearable = false,
     beforeChange,
     compressed,
     compressedBound,
@@ -132,9 +125,9 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
 
   const [controlType, setControlType] = useState<'mouse' | 'keyboard'>('keyboard');
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>();
   const [isAnimationFinish, setIsAnimationFinish] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>();
   const optionListRef = useRef<OptionListRefType>();
 
   const {
@@ -195,17 +188,7 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     onFilter: onFilter0,
   });
 
-  const {
-    open,
-    position,
-    targetRef,
-    popupRef,
-    openPop,
-    closePop,
-    getTargetProps,
-    Provider: PopupProvider,
-    providerValue: popupProviderValue,
-  } = usePopup({
+  const popup = usePopup({
     open: openProp,
     onCollapse: onCollapse,
     disabled: false,
@@ -213,6 +196,7 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     position: util.getRTLPosition(positionProp, direction === 'rtl'),
     esc: config.popupEsc,
   });
+  const { open, position, targetRef, popupRef, closePop, getTargetProps } = popup;
 
   const preventDefault = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     if (focused && e.target !== inputRef.current) {
@@ -245,7 +229,6 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     }
   };
 
-
   const finalData = createdData ? [createdData, ...(data || [])] : data;
   const { datum, value } = useSelect<DataItem, Value>({
     value: valueProp,
@@ -267,79 +250,26 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     noCache,
   });
 
-  const checkEmpty = () => {
-    let isEmpty;
-    if (multiple) {
-      isEmpty = !value || (Array.isArray(value) && value.length === 0);
-    } else {
-      isEmpty = util.isEmpty(value);
-    }
-
-    return isEmpty;
-  };
-
-  const isEmpty = checkEmpty();
+  const isEmpty = isPickerEmpty(value, multiple);
 
   const { data: groupData, groupKey } = useGroup({
     data: filterData,
     groupBy,
   });
 
-  const focusAndOpen = () => {
-    if (!focused) {
-      inputRef.current?.focus();
-    } else {
-      openPop();
-    }
-  };
-
-  // 点击 Select 结果框的处理方法
-  const handleResultClick = usePersistFn((e) => {
-    if (disabled === true) return;
-    if (!focused) {
-      inputRef.current?.focus();
-    }
-    if (open) {
-      if (e.target.tagName === 'INPUT') {
-        return;
-      }
-      closePop();
-    } else {
-      openPop();
-    }
-  });
-
-  const tipNode = useTip({
-    popover: props.popover,
-    popoverProps: props.popoverProps,
-    error: props.error,
-    tip: props.tip,
+  const { tipNode, rootClass, focusAndOpen, renderPickerHeader } = usePickerHeader(props, {
+    kind: 'select',
+    popup,
     focused,
-    rootRef: targetRef,
-    jssStyle: props.jssStyle,
+    inputRef,
+    styles,
+    semClass,
+    semStyle,
+    disabled: disabled === true,
+    empty: isEmpty,
+    hasTitleValue: !isEmpty,
+    hover: trigger === 'hover',
   });
-
-  const rootClass = classNames(
-    className,
-    styles?.rootClass,
-    styles?.wrapper,
-    isEmpty && styles.wrapperEmpty,
-    open && styles?.wrapperOpen,
-    open && trigger === 'hover' && styles?.triggerHover,
-    disabled === true && styles?.wrapperDisabled,
-    disabled !== true && focused && styles?.wrapperFocus,
-    innerTitle && styles?.wrapperInnerTitle,
-    size === 'small' && styles?.wrapperSmall,
-    size === 'large' && styles?.wrapperLarge,
-    (!!props.error || props.status === 'error') && styles?.wrapperError,
-    clearable && styles?.clearable,
-    !border && styles?.wrapperNoBorder,
-    !!underline && styles?.wrapperUnderline,
-    {
-      [styles?.multiple]: multiple,
-    },
-    semClass('root'),
-  );
 
   const getRenderItem = (data: DataItem, index?: number): ReactNode => {
     return typeof renderItemProp === 'function'
@@ -538,121 +468,52 @@ function Select<DataItem, Value>(props0: SelectPropsBase<DataItem, Value>) {
     setIsAnimationFinish(true);
   };
 
-  // innerTitle 模式
-  const renderInnerTitle = useInnerTitle({
-    open: open || !isEmpty,
-    size,
-    jssStyle,
-    innerTitle,
-  });
-
-  const renderClearable = () => {
-    const defaultIcon = multiple ? Icons.select.More : Icons.select.DropdownArrow;
-    const arrow = (
-      <span
-        className={classNames(styles.arrowIcon, open && !compressed && styles.arrowIconOpen)}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
-
-    const close = (
-      <span className={styles.clearIcon} onClick={handleClear}>
-        {isEmpty ? arrow : Icons.select.Close}
-      </span>
-    );
-    return (
-      <>
-        {close}
-        {(multiple || showArrow) && !open && arrow}
-      </>
-    );
-  };
-
-  const renderIcon = () => {
-    if (clearable && !isEmpty && disabled !== true) {
-      return renderClearable();
-    }
-    if (!multiple && !showArrow) return null;
-    const defaultIcon = multiple ? Icons.select.More : Icons.select.DropdownArrow;
-    return (
-      <span
-        className={classNames(styles.arrowIcon, open && !compressed && styles.arrowIconOpen)}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
-  };
-
   const { fieldId } = useContext(FormFieldContext);
-  const renderResult = () => {
-    const result = (
-      <div className={classNames(styles?.result)}>
-        <Result<DataItem, Value>
-          trim={trim}
-          jssStyle={jssStyle}
-          size={size}
-          separator={separator}
-          value={value}
-          data={(groupBy ? groupData : filterData) as DataItem[]}
-          focus={open}
-          keygen={keygen}
-          disabled={disabled}
-          maxLength={maxLength}
-          reFocus={reFocus}
-          convertBr={convertBr}
-          compressed={compressed}
-          renderCompressed={renderCompressed}
-          compressedBound={compressedBound}
-          compressedClassName={compressedClassName}
-          multiple={multiple}
-          placeholder={placeholder}
-          renderItem={renderItem}
-          childrenKey={childrenKey}
-          renderResult={getRenderResult}
-          resultClassName={resultClassName}
-          renderUnmatched={renderUnmatched}
-          allowOnFilter={showInput}
-          focusSelected={focusSelected}
-          inputText={inputText}
-          inputRef={inputRef}
-          filterText={filterText}
-          onFilter={handleFilter}
-          onRef={inputRef}
-          onCreate={onCreate}
-          onInputBlur={handleInputBlur}
-          onClearCreatedData={onClearCreatedData}
-          getDataByValues={getDataByValues}
-          checkUnMatched={checkUnMatched}
-          onRemove={handleRemove}
-          classes={styles}
-          setInputText={setInputText}
-        ></Result>
-      </div>
+  const renderResult = () =>
+    renderPickerHeader(
+      <Result<DataItem, Value>
+        trim={trim}
+        jssStyle={jssStyle}
+        size={size}
+        separator={separator}
+        value={value}
+        data={(groupBy ? groupData : filterData) as DataItem[]}
+        focus={open}
+        keygen={keygen}
+        disabled={disabled}
+        maxLength={maxLength}
+        reFocus={reFocus}
+        convertBr={convertBr}
+        compressed={compressed}
+        renderCompressed={renderCompressed}
+        compressedBound={compressedBound}
+        compressedClassName={compressedClassName}
+        multiple={multiple}
+        placeholder={placeholder}
+        renderItem={renderItem}
+        childrenKey={childrenKey}
+        renderResult={getRenderResult}
+        resultClassName={resultClassName}
+        renderUnmatched={renderUnmatched}
+        allowOnFilter={showInput}
+        focusSelected={focusSelected}
+        inputText={inputText}
+        inputRef={inputRef}
+        filterText={filterText}
+        onFilter={handleFilter}
+        onRef={inputRef}
+        onCreate={onCreate}
+        onInputBlur={handleInputBlur}
+        onClearCreatedData={onClearCreatedData}
+        getDataByValues={getDataByValues}
+        checkUnMatched={checkUnMatched}
+        onRemove={handleRemove}
+        classes={styles}
+        setInputText={setInputText}
+      />,
+      handleClear,
+      fieldId,
     );
-
-    return (
-      <PopupProvider value={popupProviderValue}>
-        <div
-          id={fieldId}
-          className={classNames(
-            styles?.resultWrapper,
-            styles?.wrapperPaddingBox,
-            styles?.wrapperInnerTitleTop,
-            styles?.wrapperInnerTitleBottom,
-            semClass('header'),
-          )}
-          style={semStyle('header')}
-          onClick={handleResultClick}
-        >
-          {renderInnerTitle(result)}
-          <div className={styles.iconWrapper}>{renderIcon()}</div>
-        </div>
-      </PopupProvider>
-    );
-  };
 
   const renderList = () => {
     const listData = (groupBy ? groupData : filterData) as DataItem[];

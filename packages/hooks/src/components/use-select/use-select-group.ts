@@ -1,58 +1,47 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { UseSelectGroupProps } from './use-select-group.type';
 import { getUidStr } from '../../utils';
 
-const UseSelectGroup = <DataItem>(props: UseSelectGroupProps<DataItem>) => {
-  const { data: dataProp = [], groupBy } = props;
-  const [data, setData] = useState<DataItem[]>([]);
-  const groupKey = useRef('');
+const elementName = ({ type }: React.ReactElement) =>
+  typeof type === 'string' ? type : type?.name || 'Component';
 
-  const initGroupData = () => {
-    if (typeof groupBy !== 'function') {
-      setData(dataProp);
-      return;
-    }
+const UseSelectGroup = <DataItem>({ data = [], groupBy }: UseSelectGroupProps<DataItem>) => {
+  const [key, setKey] = useState('');
+  const enabled = typeof groupBy === 'function';
 
-    const groupData: { [group: string]: DataItem[] } = {};
-
-    dataProp.forEach((item, index) => {
-      const groupResult = groupBy(item, index, dataProp);
-
-      // 为React组件生成唯一键
-      let groupKeyStr: string;
-      if (React.isValidElement(groupResult)) {
-        // 基于组件的类型和props生成唯一键
-        const componentName = typeof groupResult.type === 'string'
-          ? groupResult.type
-          : groupResult.type?.name || 'Component';
-        const propsHash = JSON.stringify(groupResult.props || {});
-        groupKeyStr = `${componentName}_${propsHash}`;
-      } else {
-        groupKeyStr = String(groupResult || '');
-      }
-
-      if (!groupData[groupKeyStr]) {
-        groupData[groupKeyStr] = (groupResult ? [{ [groupKey.current]: groupResult }] : []) as DataItem[];
-      }
-      groupData[groupKeyStr].push(item);
-    });
-    const newData = Object.keys(groupData).reduce(
-      (p: DataItem[], v) => (v ? p.concat(groupData[v]) : groupData[v].concat(p)),
-      [],
-    );
-    setData(newData);
-  };
-
+  // Allocate the private title key only when grouping is first enabled on the client.
   useEffect(() => {
-    if (!groupBy) return;
-    groupKey.current = getUidStr();
-    initGroupData();
-  }, [dataProp]);
+    if (enabled && !key) setKey(getUidStr());
+  }, [enabled, key]);
 
-  return {
-    data,
-    groupKey: groupKey.current,
-  };
+  const grouped = useMemo(() => {
+    if (!enabled || !key) return [];
+    const groups: Record<string, DataItem[]> = Object.create(null);
+    data.forEach((item, index) => {
+      const title = groupBy(item, index, data);
+      let name: string;
+      if (React.isValidElement(title)) {
+        // React's development owner can point back to the rendering component.
+        const props = JSON.stringify(title.props, (_, value) =>
+          React.isValidElement(value) ? [elementName(value), value.key, value.props] : value,
+        );
+        name = `${elementName(title)}_${props}`;
+      } else {
+        name = String(title || '');
+      }
+      if (!groups[name]) groups[name] = title ? [{ [key]: title } as DataItem] : [];
+      groups[name].push(item);
+    });
+
+    // Ungrouped options come first, followed by the original object key order.
+    const result = groups[''] || [];
+    Object.keys(groups).forEach((name) => {
+      if (name) groups[name].forEach((item) => result.push(item));
+    });
+    return result;
+  }, [key, enabled, groupBy, data]);
+
+  return { data: grouped, groupKey: enabled ? key : '' };
 };
 
 export default UseSelectGroup;

@@ -2,8 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import { util } from '@sheinx/hooks';
 import { VirtualScrollList } from '../virtual-scroll';
-import { SelectClasses } from './select.type';
-import { BaseListProps } from './select.type';
+import { BaseListProps, SelectClasses } from './select.type';
 import ListColumnsOption from './list-columns-option';
 import Checkbox from '../checkbox/simple-checkbox';
 import { getLocale, useConfig } from '../config';
@@ -12,13 +11,11 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
   const {
     jssStyle,
     data,
-    header,
     keygen,
     datum,
     multiple,
     itemsInView = 10,
     lineHeight: lineHeightProp,
-    loading,
     value,
     size,
     columns = 1,
@@ -26,12 +23,12 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
     columnsTitle,
     groupKey: groupKeyProp,
     renderItem: renderItemProp,
-    closePop,
     semClass,
     semStyle,
   } = props;
 
   const groupKey = groupKeyProp as keyof DataItem;
+  const getGroupTitle = (item: DataItem) => groupKey && item[groupKey];
   const styles = jssStyle?.select?.() as SelectClasses;
   const { locale } = useConfig();
 
@@ -39,90 +36,53 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
   const getLineHeight = () => {
     if (lineHeightProp && lineHeightProp !== 'auto') return lineHeightProp;
     if (size === 'small') return 24;
-    if (size === 'default') return 32;
     if (size === 'large') return 40;
     return 32;
   };
   const lineHeight = getLineHeight();
 
-  const getHeight = () => {
-    if (props.height) return props.height;
-    return lineHeight * 7;
-  };
-
-  const height = getHeight();
+  const height = props.height || lineHeight * 7;
 
   const getChecked = () => {
-    if (!value) return false;
+    if (!value || !data.length || (util.isArray(value) && !value.length)) return false;
 
-    if (util.isArray(value) && value.length === 0) {
-      return false;
-    }
-
-    let every = true;
-    let some = false;
-
-    if (data.length === 0) return false;
-
-    data.forEach((item: DataItem) => {
-      if (groupKey && item[groupKey]) return;
-      if (!datum.check(item)) {
-        every = false;
-      } else {
-        some = true;
-      }
+    let selected = false;
+    let unselected = false;
+    const mixed = data.some((item) => {
+      if (getGroupTitle(item)) return false;
+      if (datum.check(item)) selected = true;
+      else unselected = true;
+      return selected && unselected;
     });
-    if (every) return true;
-    if (some) return 'indeterminate';
-    return false;
+    return mixed ? 'indeterminate' : selected;
   };
-
-  const checked = getChecked();
 
   const handleChange = (isChecked: boolean) => {
-    if (!isChecked) {
-      const next = data.filter(
-        (item) => !item[groupKey] && datum.check(item) && !datum.disabledCheck(item),
-      );
-      datum.remove(next);
-      return;
-    }
     const next = data.filter(
-      (item) => !item[groupKey] && !datum.check(item) && !datum.disabledCheck(item),
+      (item) =>
+        !getGroupTitle(item) && datum.check(item) !== isChecked && !datum.disabledCheck(item),
     );
-    datum.add(next);
-  };
-
-  const renderLoading = () => {
-    return <div>loading</div>;
-  };
-
-  const renderHeader = () => {
-    return <div>header</div>;
-  };
-
-  const renderGroupTitle = (item: DataItem, key: string) => {
-    if (item[groupKey]) {
-      const title = item[groupKey];
-      return (
-        <div className={styles.optionGroupTitle} key={key} title={typeof title === 'string' ? title as string : undefined} style={{ height: 'var(--group-title-height)' }}>
-          {title as React.ReactNode}
-        </div>
-      );
-    }
-    return null;
+    if (isChecked) datum.add(next);
+    else datum.remove(next);
   };
 
   const renderItem = (data: DataItem[], currentIndex: number) => {
     return (
       <div className={styles?.columns} key={currentIndex} style={{ height: lineHeight }}>
         {data.map((item, index) => {
-          const isGroupTitleRow =
-            (groupKey && Object.keys(item as object).length === 0) || item[groupKey];
-          if (isGroupTitleRow) {
-            return renderGroupTitle(item, `__${currentIndex}__${index}__${item[groupKey]}__`);
+          const title = getGroupTitle(item);
+          if (title) {
+            return (
+              <div
+                className={styles.optionGroupTitle}
+                key={`__${currentIndex}__${index}__${title}__`}
+                title={typeof title === 'string' ? title : undefined}
+                style={{ height: 'var(--group-title-height)' }}
+              >
+                {title as React.ReactNode}
+              </div>
+            );
           }
-
           const key = util.getKey(keygen, item, currentIndex + index);
 
           return (
@@ -136,10 +96,9 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
               multiple={multiple}
               columnWidth={columnWidth}
               renderItem={renderItemProp}
-              closePop={closePop}
               semClass={semClass}
               semStyle={semStyle}
-            ></ListColumnsOption>
+            />
           );
         })}
       </div>
@@ -147,56 +106,44 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
   };
 
   const renderList = () => {
-    if (loading) return renderLoading();
-    const sliceData = data.reduce((red: DataItem[][], item) => {
-      let lastItem: DataItem[] = red[red.length - 1];
-
-      // 如果item有groupKey属性，创建一个新的数组，只包含这个item，剩余位置用空对象填充
-      if (item[groupKey]) {
-        const newItemArray = new Array(columns).fill({});
-        newItemArray[0] = item;
-        red.push(newItemArray);
-        return red;
+    // Group headings occupy their own row, even when the previous row is not full.
+    const rows: DataItem[][] = [];
+    let row: DataItem[] | undefined;
+    data.forEach((item) => {
+      if (getGroupTitle(item)) {
+        rows.push([item]);
+        row = undefined;
+      } else {
+        if (!row || row.length >= columns) {
+          row = [];
+          rows.push(row);
+        }
+        row.push(item);
       }
-
-      if (!lastItem) {
-        lastItem = [];
-        red.push(lastItem);
-      }
-      if (lastItem.length >= columns) red.push([item]);
-      else {
-        lastItem.push(item);
-      }
-      return red;
-    }, []);
+    });
 
     return (
       <VirtualScrollList
-        data={sliceData as DataItem[]}
-        tag={'ul'}
-        keygen={keygen}
-        groupKey={groupKey as string}
+        data={rows}
+        tag='ul'
         tagClassName={styles.virtualList}
-        height={height as number}
-        colNum={columns}
+        height={height}
         lineHeight={lineHeight}
         rowsInView={itemsInView}
         renderItem={renderItem}
         paddingY={4}
-      ></VirtualScrollList>
+      />
     );
   };
 
   const renderSelectAll = () => {
-    if (!multiple) return;
-
     return (
       <div className={styles.header}>
         <Checkbox
           className={styles.columnsCheckbox}
           size={size}
           jssStyle={jssStyle}
-          checked={checked}
+          checked={getChecked()}
           onChange={handleChange}
         >
           {getLocale(locale, 'selectAll')}
@@ -208,7 +155,6 @@ const ColumnsList = <DataItem, Value>(props: BaseListProps<DataItem, Value>) => 
 
   return (
     <div className={classNames(styles.list, semClass?.('list'))} style={semStyle?.('list')}>
-      {header && renderHeader()}
       {multiple && renderSelectAll()}
       {renderList()}
     </div>

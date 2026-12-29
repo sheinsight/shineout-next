@@ -18,7 +18,7 @@ const ListColumnsOption = <DataItem, Value>(props: ListColumnsOptionProps<DataIt
     semStyle,
   } = props;
   const styles = jssStyle?.select?.() as SelectClasses;
-  const style = { width: columns && columns <= 1 ? '100%' : columnWidth };
+  const width = columns && columns <= 1 ? '100%' : columnWidth;
 
   const isChecked = datum.check(data);
   const isDisabled = datum.disabledCheck(data);
@@ -32,47 +32,26 @@ const ListColumnsOption = <DataItem, Value>(props: ListColumnsOptionProps<DataIt
     datum.add(data);
   };
 
-  const renderCheckbox = (d: DataItem) => {
-    return (
-      <Checkbox
-        theme='dark'
-        className={styles.columnsCheckbox}
-        jssStyle={jssStyle}
-        size={size}
-        checked={isChecked}
-        disabled={isDisabled}
-        onChange={handleChange}
-      >
-        {renderItemProp(d)}
-      </Checkbox>
-    );
-  };
-
-  const renderRadio = (d: DataItem) => {
-    return (
-      <Radio
-        theme='dark'
-        style={{ height: '100%', margin: 0 }}
-        className={styles.columnsRadio}
-        jssStyle={jssStyle}
-        size={size}
-        checked={isChecked}
-        disabled={isDisabled}
-        onChange={handleChange}
-      >
-        {renderItemProp(d)}
-      </Radio>
-    );
-  };
-
-  const renderItem = () => {
-    if (multiple) return renderCheckbox(data);
-    return renderRadio(data);
-  };
+  const Control = multiple ? Checkbox : Radio;
 
   return (
-    <div style={{ ...style, ...semStyle?.('option') }} className={classNames(styles?.columnsOption, semClass?.('option'))}>
-      {renderItem()}
+    <div
+      style={{ width, ...semStyle?.('option') }}
+      className={classNames(styles?.columnsOption, semClass?.('option'))}
+      data-disabled={isDisabled || undefined}
+    >
+      <Control
+        theme='dark'
+        style={multiple ? undefined : { height: '100%', margin: 0 }}
+        className={multiple ? styles.columnsCheckbox : styles.columnsRadio}
+        jssStyle={jssStyle}
+        size={size}
+        checked={isChecked}
+        disabled={isDisabled}
+        onChange={handleChange}
+      >
+        {renderItemProp(data)}
+      </Control>
     </div>
   );
 };
