@@ -20,77 +20,41 @@ const { floor } = Math;
 
 // all color RegExp
 const MATCH = {
-  CSS_UNIT: new RegExp(CSS_UNIT),
   rgb: new RegExp(`rgb${PERMISSIVE_MATCH3}`),
   rgba: new RegExp(`rgba${PERMISSIVE_MATCH4}`),
   hsl: new RegExp(`hsl${PERMISSIVE_MATCH3}`),
   hsla: new RegExp(`hsla${PERMISSIVE_MATCH4}`),
-  hsv: new RegExp(`hsv${PERMISSIVE_MATCH3}`),
-  hsva: new RegExp(`hsva${PERMISSIVE_MATCH4}`),
-  hex3: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
-  hex6: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/,
-  hex4: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
-  hex8: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/,
+  shortHex: /^#?([a-f0-9])([a-f0-9])([a-f0-9])([a-f0-9])?$/i,
+  longHex: /^#?([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})?$/i,
 };
 
-function parseIntFromHex(val: string) {
-  return parseInt(val, 16);
+function parseHex(input: string) {
+  const match = MATCH.shortHex.exec(input) || MATCH.longHex.exec(input);
+  if (!match) return;
+  // A single digit is repeated in shorthand, e.g. 0xa * 17 === 0xaa.
+  const scale = match[1].length === 1 ? 17 : 1;
+  const channel = (digits: string) => parseInt(digits, 16) * scale;
+  return {
+    r: channel(match[1]),
+    g: channel(match[2]),
+    b: channel(match[3]),
+    a: match[4] ? channel(match[4]) / 255 : undefined,
+  };
 }
 
-function convertHexToDecimal(h: string) {
-  return parseIntFromHex(h) / 255;
+function matchRgb(input: string) {
+  return MATCH.rgb.exec(input) || MATCH.rgba.exec(input);
 }
-
-// string to rgba {}
-const parse = (color: string) => {
-  color = color.toLowerCase();
-  let match;
-  if ((match = MATCH.rgb.exec(color))) {
-    return { r: match[1], g: match[2], b: match[3] };
-  }
-  if ((match = MATCH.rgba.exec(color))) {
-    return { r: match[1], g: match[2], b: match[3], a: match[4] };
-  }
-  if ((match = MATCH.hex8.exec(color))) {
-    return {
-      r: parseIntFromHex(match[1]),
-      g: parseIntFromHex(match[2]),
-      b: parseIntFromHex(match[3]),
-      a: convertHexToDecimal(match[4]),
-    };
-  }
-  if ((match = MATCH.hex6.exec(color))) {
-    return {
-      r: parseIntFromHex(match[1]),
-      g: parseIntFromHex(match[2]),
-      b: parseIntFromHex(match[3]),
-    };
-  }
-  if ((match = MATCH.hex4.exec(color))) {
-    return {
-      r: parseIntFromHex(`${match[1]}${match[1]}`),
-      g: parseIntFromHex(`${match[2]}${match[2]}`),
-      b: parseIntFromHex(`${match[3]}${match[3]}`),
-      a: convertHexToDecimal(`${match[4]}${match[4]}`),
-    };
-  }
-  if ((match = MATCH.hex3.exec(color))) {
-    return {
-      r: parseIntFromHex(`${match[1]}${match[1]}`),
-      g: parseIntFromHex(`${match[2]}${match[2]}`),
-      b: parseIntFromHex(`${match[3]}${match[3]}`),
-    };
-  }
-  return false;
-};
 
 const toRGB = (input: string) => {
   if (!input || typeof input !== 'string') return '';
-  const color = parse(input);
-  if (!color) return '';
-  return color.a
-    ? `rgba(${color.r},${color.g},${color.b},${color.a})`
-    : `rgb(${color.r},${color.g},${color.b})`;
+  const color = input.toLowerCase();
+  const match = matchRgb(color);
+  const channels = match ? { r: match[1], g: match[2], b: match[3], a: match[4] } : parseHex(color);
+  if (!channels) return '';
+  // Keep full alpha precision for darken and fade.
+  const { r, g, b, a } = channels;
+  return a ? `rgba(${r},${g},${b},${a})` : `rgb(${r},${g},${b})`;
 };
 
 const isString = (string: string) => {
@@ -113,48 +77,10 @@ const dealPointZero = (string: number) => {
   return num;
 };
 
-/**
- * parse Hex to int
- * @param {*} value Hex number
- */
-const parseHex = (value: string) => parseInt(value, 16);
-
-/**
- * format the hex array
- * @param {Array} array hex array
- */
-const formatHexArray = (array: string[], length: number) => {
-  if (length === 6) return [`${array[1]}`, `${array[2]}`, `${array[3]}`];
-  if (length === 3)
-    return [`${array[1]}${array[1]}`, `${array[2]}${array[2]}`, `${array[3]}${array[3]}`];
-  if (length === 8) return [`${array[1]}`, `${array[2]}`, `${array[3]}`, `${array[4]}`];
-  return [
-    `${array[1]}${array[1]}`,
-    `${array[2]}${array[2]}`,
-    `${array[3]}${array[3]}`,
-    `${array[4]}${array[4]}`,
-  ];
-};
-
-const getRgb = (arr: string[], length: number) => {
-  const array = formatHexArray(arr, length);
-  return `rgb(${parseHex(array[0])}, ${parseHex(array[1])}, ${parseHex(array[2])})`;
-};
-
-const getRgba = (arr: string[], length: number) => {
-  const array = formatHexArray(arr, length);
-  return `rgba(${parseHex(array[0])}, ${parseHex(array[1])}, ${parseHex(array[2])}, ${dealPointZero(
-    parseHex(array[3]) / 255,
-  )})`;
-};
-
-const toBound01 = (val: number | string, max: number) => {
-  if (isOne(val)) {
-    val = '100%';
-  }
-
-  const processPercent = isPercent(val);
-  val = Math.min(max, Math.max(0, parseInt(String(val), 10)));
+const toBound01 = (input: number | string, max: number) => {
+  const source = isOne(input) ? '100%' : input;
+  const processPercent = isPercent(source);
+  let val = Math.min(max, Math.max(0, parseInt(String(source), 10)));
 
   // Automatically convert percentage into number
   if (processPercent) {
@@ -170,9 +96,8 @@ const toBound01 = (val: number | string, max: number) => {
   return (val % max) / parseInt(String(max), 10);
 };
 
-const hueToRgb = (p: number, q: number, t: number) => {
-  if (t < 0) t += 1;
-  if (t > 1) t -= 1;
+const hueToRgb = (p: number, q: number, hue: number) => {
+  const t = hue < 0 ? hue + 1 : hue > 1 ? hue - 1 : hue;
   if (t < 1 / 6) return p + (q - p) * 6 * t;
   if (t < 1 / 2) return q;
   if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
@@ -210,7 +135,7 @@ const translateHsl = (matchs: RegExpExecArray, a?: string | number) => {
 };
 
 const isDarkRgb = (color: string) => {
-  const matchs = MATCH.rgb.exec(color) || MATCH.rgba.exec(color);
+  const matchs = matchRgb(color);
   if (matchs) {
     const [, r, g, b]: RGB[] = matchs;
     return Number(r) * 0.299 + Number(g) * 0.578 + Number(b) * 0.114 < 192;
@@ -220,32 +145,20 @@ const isDarkRgb = (color: string) => {
   return undefined;
 };
 
-const toHex = (rgb: number[], noAlpha: boolean, a: number) => {
-  let [, r, g, b]: RGB[] = rgb;
-  [, r, g, b] = rgb;
+function hexChannel(value: string) {
+  const digits = floor(Number(value)).toString(16);
+  return digits.length === 2 ? digits : `0${digits}`;
+}
 
-  let o;
-  const calAlhpa = !noAlpha && a;
-  r = floor(r).toString(16);
-  g = floor(g).toString(16);
-  b = floor(b).toString(16);
-
-  if (r.length !== 2) r = `0${r}`;
-  if (g.length !== 2) g = `0${g}`;
-  if (b.length !== 2) b = `0${b}`;
-
-  if (calAlhpa) o = floor(a * 255).toString(16);
-
-  return calAlhpa ? `#${r}${g}${b}${o}` : `#${r}${g}${b}`;
+const toHex = (rgb: RegExpExecArray, noAlpha?: boolean, alpha?: number) => {
+  const suffix = !noAlpha && alpha ? floor(alpha * 255).toString(16) : '';
+  return `#${hexChannel(rgb[1])}${hexChannel(rgb[2])}${hexChannel(rgb[3])}${suffix}`;
 };
 
-// third parameter, to keep same with toHex
-const toHsl = (rgb: number[], _: any, a: string) => {
-  let [, r, g, b] = rgb;
-
-  r = toBound01(r, 255);
-  g = toBound01(g, 255);
-  b = toBound01(b, 255);
+const toHsl = (rgb: RegExpExecArray, _: boolean | undefined, a?: number) => {
+  const r = toBound01(rgb[1], 255);
+  const g = toBound01(rgb[2], 255);
+  const b = toBound01(rgb[3], 255);
 
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -283,77 +196,36 @@ const toHsl = (rgb: number[], _: any, a: string) => {
 
   return a ? `hsla(${h}, ${s}, ${l}, ${a})` : `hsl(${h}, ${s}, ${l})`;
 };
-const rgbTranlate =
-  (target: (rgb: (string | number)[], noAlpha?: boolean, a?: number | string) => string) =>
-  (rgb: string, noAlpha?: boolean) => {
-    if (!isString(rgb)) return '';
-    let matchs;
 
-    matchs = MATCH.rgb.exec(rgb);
-    if (matchs) {
-      return target(matchs, noAlpha);
-    }
-
-    matchs = MATCH.rgba.exec(rgb);
-    if (matchs) {
-      return target(matchs, noAlpha, Number(matchs[4]));
-    }
-
-    devUseWarning.error(`the string '${rgb}' is not a rgb color`);
-    return '';
-  };
+const translateRgb = (target: typeof toHex) => (rgb: string, noAlpha?: boolean) => {
+  if (!isString(rgb)) return '';
+  const match = matchRgb(rgb);
+  if (match) return target(match, noAlpha, match[4] ? Number(match[4]) : undefined);
+  devUseWarning.error(`the string '${rgb}' is not a rgb color`);
+  return '';
+};
 
 export function hexToRgb(hex: string) {
   if (!isString(hex)) return '';
-
-  let matchs: RegExpExecArray | null;
-
-  matchs = MATCH.hex3.exec(hex);
-  if (matchs) {
-    return getRgb(matchs, 3);
+  const color = parseHex(hex);
+  if (!color) {
+    devUseWarning.error(`the string '${hex}' is not a hex color`);
+    return '';
   }
-
-  matchs = MATCH.hex6.exec(hex);
-  if (matchs) {
-    return getRgb(matchs, 6);
-  }
-
-  matchs = MATCH.hex4.exec(hex);
-  if (matchs) {
-    return getRgba(matchs, 4);
-  }
-
-  matchs = MATCH.hex8.exec(hex);
-  if (matchs) {
-    return getRgba(matchs, 8);
-  }
-
-  devUseWarning.error(`the string '${hex}' is not a hex color`);
-  return '';
+  const { r, g, b, a } = color;
+  return a === undefined ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${dealPointZero(a)})`;
 }
 
 export function hslToRgb(hsl: string) {
   if (!isString(hsl)) return '';
-
-  let matchs: RegExpExecArray | null;
-
-  matchs = MATCH.hsl.exec(hsl);
-  if (matchs) {
-    return translateHsl(matchs);
-  }
-
-  matchs = MATCH.hsla.exec(hsl);
-  if (matchs) {
-    return translateHsl(matchs, matchs[4]);
-  }
-
+  const match = MATCH.hsl.exec(hsl) || MATCH.hsla.exec(hsl);
+  if (match) return translateHsl(match, match[4]);
   devUseWarning.error(`the string '${hsl}' is not a hsl color`);
   return '';
 }
-// @ts-ignore
-export const rgbToHex = rgbTranlate(toHex);
-// @ts-ignore
-export const rgbTohsl = rgbTranlate(toHsl);
+
+export const rgbToHex = translateRgb(toHex);
+export const rgbTohsl = translateRgb(toHsl);
 
 export function hexToHsl(hex: string) {
   const temp = hexToRgb(hex);
@@ -378,12 +250,7 @@ export function judgeDark(color: string) {
     rgbString = hslToRgb(color);
   }
 
-  if (
-    MATCH.hex3.test(color) ||
-    MATCH.hex4.test(color) ||
-    MATCH.hex6.test(color) ||
-    MATCH.hex8.test(color)
-  ) {
+  if (MATCH.shortHex.test(color) || MATCH.longHex.test(color)) {
     rgbString = hexToRgb(color);
   }
 
@@ -423,12 +290,10 @@ function getHSLA(color: string) {
  */
 export function darken(color: string, value: string | number) {
   if (!color) return '';
-  if (!value) value = 0;
-  value = parseInt(String(value), 10);
-  color = toRGB(color);
-  const hsl = rgbTohsl(color);
+  const amount = parseInt(String(value || 0), 10);
+  const hsl = rgbTohsl(toRGB(color));
   const { h, s, l, a } = getHSLA(hsl);
-  return hslToRgb(`hsla(${h},${s}%,${l - value}%,${a})`);
+  return hslToRgb(`hsla(${h},${s}%,${l - amount}%,${a})`);
 }
 
 /**
@@ -438,8 +303,7 @@ export function darken(color: string, value: string | number) {
  */
 export function fade(color: string, alpha = 1) {
   if (!color) return '';
-  color = toRGB(color);
-  const hsl = rgbTohsl(color);
+  const hsl = rgbTohsl(toRGB(color));
   const { h, s, l } = getHSLA(hsl);
   return hslToRgb(`hsla(${h},${s}%,${l}%,${alpha})`);
 }
