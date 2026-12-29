@@ -23,7 +23,7 @@ import {
   isUnMatchedData,
   isOptionalDisabled,
 } from '../../utils/is';
-import { devUseWarning, produce, shallowEqual } from '../../utils';
+import { devUseWarning, produce, compareProps } from '../../utils';
 
 function toArray<Value>(value: Value) {
   if (!value) return [];
@@ -778,7 +778,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
       updateExpanded(nextExpanded, true);
     } else {
       const nextExpanded = props.expanded || props.defaultExpanded || [];
-      if (!shallowEqual(nextExpanded, expanded)) {
+      if (!compareProps(nextExpanded, expanded)) {
         onExpand(nextExpanded);
         updateExpanded(nextExpanded, true);
       }

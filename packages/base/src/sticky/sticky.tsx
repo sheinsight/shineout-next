@@ -216,7 +216,7 @@ const Sticky = (props: StickyProps) => {
         [m]: m === 'top' ? top : bottom,
         left: l,
       };
-      if (!util.shallowEqual(style, newStyle)) {
+      if (!util.compareProps(style, newStyle)) {
         setStyle(newStyle);
       }
     }

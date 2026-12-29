@@ -7,6 +7,7 @@ export * from './string';
 export * from './func';
 export * from './validate';
 export * from './number';
+export { compareProps } from './compare-props';
 export * from './shallow-equal';
 export * from './uid';
 export * from './document';

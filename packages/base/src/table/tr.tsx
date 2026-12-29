@@ -570,13 +570,13 @@ const isSameHover = (prev: TrProps, next: TrProps) => {
 const isTrPropsEqual = (prev: TrProps, next: TrProps) => {
   if (!prev.rowMemo || !next.rowMemo) return false;
   return (
-    util.shallowEqual(prev, next, { skip: MEMO_SKIP_KEYS }) &&
+    util.compareProps(prev, next, { skip: MEMO_SKIP_KEYS }) &&
     (!next.treeColumnsName || prev.treeExpandLevel === next.treeExpandLevel) &&
     isSameRowCells(prev.row, next.row) &&
     isSameStickyInfo(prev.rowSpanStickyInfo, next.rowSpanStickyInfo) &&
     isSameHover(prev, next) &&
-    util.shallowEqual(prev.bodyRowSemStyle, next.bodyRowSemStyle) &&
-    util.shallowEqual(prev.bodyCellSemStyle, next.bodyCellSemStyle)
+    util.compareProps(prev.bodyRowSemStyle, next.bodyRowSemStyle) &&
+    util.compareProps(prev.bodyCellSemStyle, next.bodyCellSemStyle)
   );
 };
 

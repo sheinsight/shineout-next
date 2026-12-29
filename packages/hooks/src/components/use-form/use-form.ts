@@ -21,7 +21,7 @@ import {
   extractEventHandlers,
   isArray,
   isObject,
-  shallowEqual,
+  compareProps,
   wrapFormError,
   deepClone,
   getAllKeyPaths,
@@ -732,7 +732,7 @@ const useForm = <T extends ObjectType>(props: UseFormProps<T>) => {
       const keys = Object.keys(context.validateMap).filter((key) => {
         const oldValue = deepGet(preValue || emptyObj, key);
         const newValue = deepGet(context.value || emptyObj, key);
-        return !shallowEqual(oldValue, newValue);
+        return !compareProps(oldValue, newValue);
       });
       validateFields(keys).catch(() => {});
     }

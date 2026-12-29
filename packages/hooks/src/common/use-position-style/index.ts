@@ -4,7 +4,7 @@ import { getBoundaryStyle, adjustPositionByBoundary } from './get-boundary-style
 import { useCheckElementPosition, type Position } from './check-position'
 import { useCheckElementBorderWidth } from './check-border';
 import { useCheckElementSize } from './check-element-size'
-import shallowEqual from '../../utils/shallow-equal';
+import { compareProps } from '../../utils/compare-props';
 import usePersistFn from '../use-persist-fn';
 import { getScrollPosition, getRelativeZoom } from '../../utils';
 import { docSize } from '../../utils';
@@ -340,7 +340,7 @@ export const usePositionStyle = (config: PositionStyleConfig) => {
     if (!parentElRef.current) return { style: hideStyle };
     const rect = context.parentRect;
 
-    const needCheck = !show || !shallowEqual(context.prevParentPosition, parentElNewPosition)
+    const needCheck = !show || !compareProps(context.prevParentPosition, parentElNewPosition)
     const { scrollTop, scrollLeft } = getScrollPosition(scrollElRef?.current);
 
     if (needCheck && scrollElRef?.current && scrollElRef.current?.contains(parentElRef.current)) {
@@ -429,7 +429,7 @@ export const usePositionStyle = (config: PositionStyleConfig) => {
 
   const updateStyle = usePersistFn(() => {
     const { newStyle, newBoundaryStyle } = getStyle();
-    if (newStyle && !shallowEqual(style, newStyle)) {
+    if (newStyle && !compareProps(style, newStyle)) {
       setStyle(newStyle);
     }
     setBoundaryStyle?.(newBoundaryStyle);

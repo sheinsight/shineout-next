@@ -1863,6 +1863,29 @@ describe('Table[rowMemo]', () => {
     expect(renderCount[3]).toBe(before2[3]);
   });
 
+  test('should update row and cell styles independently with stable data and columns', () => {
+    const columns: TableColumnItem[] = [{ title: 'Name', render: 'name' }];
+    const classNames = { bodyRow: 'memo-row', bodyCell: 'memo-cell' };
+    const table = (row: string, cell: string) => (
+      <Table
+        keygen='id'
+        rowMemo
+        data={memoData}
+        columns={columns}
+        classNames={classNames}
+        styles={{ bodyRow: { color: row }, bodyCell: { color: cell } }}
+      />
+    );
+    const { container, rerender } = render(table('blue', 'navy'));
+    const colors = () =>
+      ['.memo-row', '.memo-cell'].map((key) => container.querySelector<HTMLElement>(key)!.style.color);
+    expect(colors()).toEqual(['blue', 'navy']);
+    rerender(table('blue', 'teal'));
+    expect(colors()).toEqual(['blue', 'teal']);
+    rerender(table('green', 'teal'));
+    expect(colors()).toEqual(['green', 'teal']);
+  });
+
   test('should re-render all rows when rowMemo is not set', () => {
     const renderCount: Record<number, number> = {};
     const Demo = createDemo(false, renderCount);
