@@ -1,4 +1,4 @@
-import { render, cleanup } from '@testing-library/react';
+import { act, render, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Descriptions from '..';
 import { classLengthTest } from '../../tests/structureTest';
@@ -12,7 +12,7 @@ import {
   textContentTest,
 } from '../../tests/utils';
 import mountTest from '../../tests/mountTest';
-// import ResponsiveObserve from '@sheinx/hooks/src/utils/dom/responsiveObserve';
+import { ResponsiveObserve } from '@sheinx/hooks';
 import DescriptionsBase from '../__example__/01-base';
 import DescriptionsColums from '../__example__/02-colums';
 import DescriptionsAlignment from '../__example__/03-alignment';
@@ -205,17 +205,18 @@ describe('Alert[Base]', () => {
     classLengthTest(trs[2], 'td', 1);
   });
   // TODO: responsiveObserver test
-  test('should test responsiveObserve', async () => {
-    // const observeMount = jest.spyOn(ResponsiveObserve, 'subscribe');
-    // const observeUnMount = jest.spyOn(ResponsiveObserve, 'unsubscribe');
-    render(<DescriptionsTest column={{ xs: 3 }} />);
-    // await waitFor(() => {
-    //   expect(observeMount).toHaveBeenCalled();
-    // });
-    // wrapper.unmount();
-    // await waitFor(() => {
-    //   expect(observeUnMount).toHaveBeenCalled();
-    // });
+  test('reflows five items on breakpoint changes and unsubscribes on unmount', () => {
+    const { container, unmount } = render(<DescriptionsTest column={{ xs: 1, md: 2 }} />);
+    act(() => {
+      ResponsiveObserve.dispatch({ xs: true }, 'xs');
+    });
+    expect(container.querySelectorAll('tr')).toHaveLength(5);
+    act(() => {
+      ResponsiveObserve.dispatch({ md: true }, 'md');
+    });
+    expect(container.querySelectorAll('tr')).toHaveLength(3);
+    unmount();
+    expect(ResponsiveObserve.dispatch({}, 'md')).toBe(false);
   });
 });
 describe('Descriptions[Item]', () => {

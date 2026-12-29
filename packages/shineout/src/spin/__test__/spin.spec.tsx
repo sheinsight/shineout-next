@@ -9,7 +9,6 @@ import {
   classTest,
   textContentTest,
   displayTest,
-  baseTest,
   childrenTest,
   createClassName,
   styleContentTest,
@@ -105,14 +104,12 @@ describe('Spin[Base]', () => {
   childrenTest(Spin, spinContainerClassName);
   snapshotTest(<SpinBase />);
   snapshotTest(<SpinBaseAll />);
-  test('should render when set color', () => {
-    const color = 'red';
-    const { container } = render(<Spin color={color} />);
+  test('applies the requested color to every spoke', () => {
+    const { container } = render(<Spin name='default' color='red' />);
     const items = container.querySelectorAll(spinItemClassName);
+    expect(items).toHaveLength(12);
     items.forEach((item) => {
-      expect(
-        item.querySelector('div')?.getAttribute('style')?.includes(`background-color: ${color};`),
-      ).toBeTruthy();
+      expect(item.firstElementChild).toHaveStyle({ backgroundColor: 'red' });
     });
   });
 });
