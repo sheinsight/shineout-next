@@ -128,3 +128,21 @@ test('handles many independent group starts without passing them as arguments', 
   const { result } = renderHook(useTableVirtual, { initialProps: rows });
   expect(result.current.rowSpanInfo).toBeNull();
 });
+
+test('a long jump across merged rows does not render all rows along the way', () => {
+  const props = table(
+    Array.from({ length: 1000 }, (_, i) => i),
+    (a) => a === 0,
+  );
+  const { result } = renderHook(useTableVirtual, { initialProps: props });
+  act(() =>
+    result.current.handleScroll({
+      scrollTop: 20000,
+      scrollLeft: 0,
+      y: 0.5,
+      height: 200,
+      fromDrag: false,
+    }),
+  );
+  expect(result.current.data).toEqual([500, 501, 502, 503, 504, 505, 506, 507]);
+});

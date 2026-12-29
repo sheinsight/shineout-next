@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useLayoutEffect } from 'react';
 import useLatestObj from '../../common/use-latest-obj';
 import usePersistFn from '../../common/use-persist-fn';
 import usePrevious from '../../common/use-previous';
-import { addResizeObserver } from '../../utils/dom/element';
+import { addResizeObserver, getClosestPositionedContainer } from '../../utils/dom/element';
 import { TableFormatColumn, BaseTableProps } from './use-table.type';
 import { KeygenResult } from '../../common/type';
 import { isFunc, isNumber } from '../../utils/is';
@@ -407,16 +407,7 @@ const useTableLayout = (props: UseTableLayoutProps) => {
     if (!scrollEl) return;
 
     // 查找最近的 fixed 定位祖先（如 Modal wrapper），仅在该元素上监听动画结束
-    let fixedAncestor: HTMLElement | null = null;
-    let parent = scrollEl.parentElement;
-    while (parent) {
-      if (window.getComputedStyle(parent).position === 'fixed') {
-        fixedAncestor = parent;
-        break;
-      }
-      parent = parent.parentElement;
-    }
-
+    const fixedAncestor = getClosestPositionedContainer(scrollEl, ['fixed']);
     if (!fixedAncestor) return;
 
     const handleAnimationEnd = () => {

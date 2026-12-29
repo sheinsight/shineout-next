@@ -1,5 +1,5 @@
+import { util } from '@sheinx/hooks';
 import React, { ReactNode } from 'react';
-import { throttle } from '../func';
 
 if (typeof window !== "undefined") {
   if (window.Element && !window.Element.prototype.matches) {
@@ -19,26 +19,7 @@ if (typeof window !== "undefined") {
   }
 }
 
-export function getParent(el: HTMLElement | null | Element, target?: string | HTMLElement) {
-  if (!target) {
-    return null;
-  }
-
-  let temp: HTMLElement | Element | null = el;
-  while (temp) {
-    if (typeof target === 'string') {
-      if (temp.matches && temp.matches(target)) {
-        return temp;
-      }
-    } else if (temp === target) {
-      return temp;
-    }
-
-    temp = temp.parentElement;
-  }
-
-  return null;
-}
+export const getParent = util.getParent;
 
 const isTwoCNChar = (str: string) => /^[\u4e00-\u9fa5]{2}$/.test(str);
 const SPACE = ' ';
@@ -190,55 +171,12 @@ export const preventPasteFile = (
   document.execCommand('insertText', false, text);
 };
 
-export const parsePxToNumber = (str: string) => Number(str.replace(/\s+|px/gi, ''));
+export const parsePxToNumber = util.parsePxToNumber;
 
 interface ResizeOption {
   direction?: 'x' | 'y' | boolean;
   timer?: number;
 }
 
-type Handler = (this: Window, ev: UIEvent) => any;
-
-export const addResizeObserver = (el: HTMLElement, handler: any, options: ResizeOption = {}) => {
-  const { direction, timer } = options;
-  const [throttleHandler, cleanTimer] = throttle(handler, timer);
-  let h = throttleHandler;
-  let lastWidth: number;
-  let lastHeight: number;
-  if (window.ResizeObserver) {
-    if (direction) {
-      lastWidth = el.clientWidth;
-      lastHeight = el.clientHeight;
-      h = (entry: { contentRect: { width: number; height: number } }[]) => {
-        const { width, height } = entry[0].contentRect;
-        if (width && direction === 'x') {
-          if (lastWidth !== width) {
-            throttleHandler(entry);
-          }
-        } else if (direction === 'y') {
-          if (height && lastHeight !== height) {
-            throttleHandler(entry);
-          }
-        } else if (width && height) {
-          throttleHandler(entry, { x: lastWidth !== width, y: lastHeight !== height });
-        }
-        lastWidth = width;
-        lastHeight = height;
-      };
-    }
-    let observer: ResizeObserver | null = new ResizeObserver(h as ResizeObserverCallback);
-    observer.observe(el);
-    return () => {
-      if (observer) {
-        observer.disconnect();
-      }
-      cleanTimer(this);
-      observer = null;
-    };
-  }
-  window.addEventListener('resize', throttleHandler as Handler);
-  return () => {
-    window.removeEventListener('resize', handler);
-    cleanTimer();
-  };
-};
+export const addResizeObserver = (el: HTMLElement, handler: any, options: ResizeOption = {}) =>
+  util.addResizeObserver(el, handler, { ...options, notifyUnchanged: true });
