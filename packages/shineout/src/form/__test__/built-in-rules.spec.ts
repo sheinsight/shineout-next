@@ -55,4 +55,39 @@ describe('built-in form checks', () => {
     expect(after).not.toHaveBeenCalled();
     expect(options).toEqual({ title: 'code', type: 'integer' });
   });
+
+  it('supports rule-level type, built-in type checks, inner validators, function messages, and rejects invalid rules', async () => {
+    const inner = Object.assign(() => ({ required: true, message: (po: any) => `${po.title} required` }), {
+      isInnerValidator: true as const,
+    });
+    await expect(utils.validate('', {}, [inner], { title: 'Name' })).rejects.toMatchObject({
+      name: 'FormError',
+      message: 'Name required',
+    });
+
+    const ruleTypeBounds = [{ type: 'number', min: 2, max: 4, message: 'Out of range' }];
+    await expect(utils.validate(3, {}, ruleTypeBounds, {})).resolves.toBe(true);
+    await expect(utils.validate(1, {}, ruleTypeBounds, {})).rejects.toThrow('Out of range');
+
+    await expect(
+      utils.validate('bad-email', {}, [{ type: 'email', message: 'Invalid email' }], {}),
+    ).rejects.toMatchObject({
+      name: 'FormError',
+      message: 'Invalid email',
+    });
+    await expect(
+      utils.validate('user@example.com', {}, [{ type: 'email', message: 'Invalid email' }], {}),
+    ).resolves.toBe(true);
+
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(utils.validate('x', {}, [{} as any], { title: 'code' })).rejects.toMatchObject({
+        name: 'FormError',
+        message: '[shineout] Rule {} is not valid.',
+      });
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });
