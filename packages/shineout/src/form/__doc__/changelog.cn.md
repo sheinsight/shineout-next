@@ -1,3 +1,11 @@
+## 3.10.6-beta.1
+2026-12-30
+### 🚀 Performance
+- 优化 `Form` 在外部值引用未变化时重复深拷贝的问题，避免切换 `disabled` 等无关属性引发不必要的开销 ([#1867](https://github.com/sheinsight/shineout-next/pull/1867))
+### 🐞 BugFix
+- 修复 `Form` 在超大批量字段（如十万级列表）场景下更新、展开或校验未挂载字段时可能触发调用栈溢出的问题 ([#1867](https://github.com/sheinsight/shineout-next/pull/1867))
+- 修复多个空 `Form` 实例可能共享同一空对象引用的问题，确保各表单实例数据彼此独立 ([#1867](https://github.com/sheinsight/shineout-next/pull/1867))
+
 ## 3.10.3-beta.2
 2026-10-15
 ### 🆕 Feature
