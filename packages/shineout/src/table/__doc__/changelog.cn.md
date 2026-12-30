@@ -1,3 +1,15 @@
+## 3.10.6-beta.1
+2026-12-30
+### 🚀 Performance
+- 优化 `Table` 虚拟合并行索引构建性能，改为单次扫描相邻行并限制滚动查找范围，同时修复交错分组时吸附内容提前切换的问题 ([#1873](https://github.com/sheinsight/shineout-next/pull/1873))
+- 优化 `Table` 树形数据批量取消勾选性能，合并为单次遍历并保留禁用行与分支外的值，避免宽子树展开导致参数溢出 ([#1871](https://github.com/sheinsight/shineout-next/pull/1871))
+- 优化 `Table` 固定行高虚拟滚动时的窗口取数逻辑，避免每次滚动全量遍历/复制数组 ([#1858](https://github.com/sheinsight/shineout-next/pull/1858))
+### 🐞 BugFix
+- 修复 `Table` 虚拟表格切换吸顶/隐藏表头后底部多出留白，以及外部滚动场景下末行被裁剪的问题 ([#1863](https://github.com/sheinsight/shineout-next/pull/1863))
+- 修复 `Table` 总宽度大于声明列宽之和时虚拟列定位偏移的问题，改为按 colgroup 实测列宽定位并在总宽变化时重新测量 ([#1860](https://github.com/sheinsight/shineout-next/pull/1860))
+- 修复 `Table` 行高参数或视口高度变化后虚拟行范围与占位高度未同步更新的问题 ([#1858](https://github.com/sheinsight/shineout-next/pull/1858))
+- 修复 `Table` 开启虚拟列时容器宽度变化后可见列范围未同步更新的问题 ([#1854](https://github.com/sheinsight/shineout-next/pull/1854))
+
 ## 3.10.5-beta.14
 2026-12-28
 ### 🆕 Feature

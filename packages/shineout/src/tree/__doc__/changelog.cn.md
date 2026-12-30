@@ -1,3 +1,8 @@
+## 3.10.6-beta.1
+2026-12-30
+### 🚀 Performance
+- 优化 `Tree`/`TreeSelect`/`Cascader` 批量回填勾选值时的查找性能（复用局部 `Set` 并保留严格相等语义），同时避免替换 `data` 时重复遍历与通知节点 ([#1850](https://github.com/sheinsight/shineout-next/pull/1850))
+
 ## 3.9.12-beta.9
 2026-03-25
 

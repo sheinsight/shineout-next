@@ -1,3 +1,10 @@
+## 3.10.6-beta.1
+2026-12-30
+### 🚀 Performance
+- 优化 `Spin` 动画指示器的样式读取，13 种动画共用一次样式订阅并将 `name="default"` 单次渲染的样式读取从 15 次降为 1 次，切换动画类型时干净重挂载 ([#1865](https://github.com/sheinsight/shineout-next/pull/1865))
+### 🐞 BugFix
+- 修复 `Spin` 默认动画未传 `size` 时输出 `NaNpx`、小数 `em`/百分比尺寸计算异常，以及 `three-bounce`/`ring` 使用 CSS 变量或 `calc()` 表达式时尺寸错误或 SVG 属性报错的问题 ([#1865](https://github.com/sheinsight/shineout-next/pull/1865))
+
 ## 3.6.0
 2025-02-25
 
