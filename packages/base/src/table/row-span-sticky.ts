@@ -178,9 +178,9 @@ export interface NativeRowSpanStickyOptions {
   tableEl: HTMLTableElement;
 }
 
-// 非虚拟列表：吸附由浏览器完成，这里只负责算出 top。
-// 内容能放进可视区域时，top 为表头高度，贴在表头下方；
-// 内容比可视区域还高时，top 为负数，使内容底部到达可视区底部时停住，保证内容能被完整看完。
+// 非虚拟列表：吸附由浏览器完成，这里负责算出 top / bottom。
+// 内容能放进可视区域时，同时设置 top 与 bottom，使内容在上下边界都能吸附；
+// 内容比可视区域还高时，top 为负数并清空 bottom，使内容底部到达可视区底部时停住，保证内容能被完整看完。
 export function updateNativeRowSpanSticky(options: NativeRowSpanStickyOptions) {
   const { scrollEl, tableEl } = options;
   const wrappers = tableEl.querySelectorAll<HTMLElement>(`[${ROW_SPAN_STICKY_NATIVE_ATTR}]`);
@@ -190,14 +190,19 @@ export function updateNativeRowSpanSticky(options: NativeRowSpanStickyOptions) {
   const headerHeight = tableEl.tHead ? tableEl.tHead.offsetHeight : 0;
   const footerHeight = tableEl.tFoot ? tableEl.tFoot.offsetHeight : 0;
   const baseViewHeight = scrollEl.clientHeight - headerHeight - footerHeight;
-  const tops: number[] = [];
+  const styles: { top: string; bottom: string }[] = [];
   wrappers.forEach((wrapper) => {
     const { topOffset, bottomOffset } = resolveStickyOffsets(wrapper, wrapper.closest('td'));
     const viewHeight = baseViewHeight - topOffset - bottomOffset;
-    tops.push(headerHeight + topOffset + Math.min(0, viewHeight - wrapper.offsetHeight));
+    const isTall = wrapper.offsetHeight > viewHeight;
+    styles.push({
+      top: `${headerHeight + topOffset + (isTall ? viewHeight - wrapper.offsetHeight : 0)}px`,
+      bottom: isTall ? '' : `${footerHeight + bottomOffset}px`,
+    });
   });
   wrappers.forEach((wrapper, i) => {
-    const top = `${tops[i]}px`;
+    const { top, bottom } = styles[i];
     if (wrapper.style.top !== top) wrapper.style.top = top;
+    if (wrapper.style.bottom !== bottom) wrapper.style.bottom = bottom;
   });
 }

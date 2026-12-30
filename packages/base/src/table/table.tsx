@@ -291,7 +291,7 @@ export default function Table<Item, Value>(props: TableProps<Item, Value>) {
 
   // 合并行单元格吸附。
   // - 虚拟列表：表体由 translate 驱动，原生 sticky 不可用，每次渲染提交后用 JS 校正位移
-  // - 非虚拟列表：表体是原生滚动容器，内容用原生 position: sticky，只需算出 top（需要表格有固定高度才会产生内部滚动）
+  // - 非虚拟列表：表体是原生滚动容器，内容用原生 position: sticky，算出 top / bottom（需要表格有固定高度才会产生内部滚动）
   // - 外部滚动容器模式暂不支持
   const rowSpanStickyMode: RowSpanStickyMode | undefined = !columns.some((col) => col.rowSpanSticky)
     ? undefined

@@ -1,3 +1,8 @@
+## 3.10.5-beta.15
+2026-12-30
+### 🐞 BugFix
+- 修复 `Table` 非虚拟列表下 `columns.rowSpanSticky` 只有顶部吸附、缺少底部吸附的问题 ([#1904](https://github.com/sheinsight/shineout-next/pull/1904))
+
 ## 3.10.5-beta.14
 2026-12-28
 ### 🆕 Feature
