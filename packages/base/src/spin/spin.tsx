@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import { SpinClassNamesInfo, SpinClasses, SpinProps, SpinSemanticKey } from './spin.type';
-import Spins from './spins';
+import Indicator from './spins';
 import { useConfig } from '../config';
 import { useSemantic } from '../common';
 
@@ -19,63 +19,15 @@ const Spin = (props: SpinProps = {}) => {
     ignoreConfig = false,
   } = props;
 
-  const config = useConfig();
-
-  const getSpinName = () => {
-    if (ignoreConfig) return props.name;
-    const { spin } = config;
-    if (!spin) return;
-
-    if (typeof spin === 'string') {
-      return spin;
-    }
-
-    if (typeof spin === 'object') {
-      const { name } = spin;
-      return name;
-    }
-
-    return;
-  };
-
-  const getSpinTip = () => {
-    if (ignoreConfig) return props.tip;
-    const { spin } = config;
-    if (!spin || typeof spin !== 'object') return;
-    const { tip } = spin;
-    return tip;
-  };
-
-  const getSpinColor = () => {
-    if (ignoreConfig) return props.color;
-    const { spin } = config;
-    if (!spin || typeof spin !== 'object') return;
-    const { color } = spin;
-    return color;
-  };
-
-  const getSpinMode = () => {
-    if (ignoreConfig) return props.mode;
-    const { spin } = config;
-    if (!spin || typeof spin !== 'object') return;
-    const { mode } = spin;
-    return mode;
-  };
-
-  const name = nameProps ?? getSpinName() ?? 'default';
-
-  const tip = tipProps ?? getSpinTip();
-
-  const color = colorProps ?? getSpinColor();
-
-  const mode = modeProps ?? getSpinMode() ?? 'vertical';
-
+  const { spin } = useConfig();
+  const options = spin && typeof spin === 'object' ? spin : undefined;
+  const defaults = ignoreConfig ? undefined : options;
+  const configuredName = !ignoreConfig && typeof spin === 'string' && spin ? spin : defaults?.name;
+  const name = nameProps ?? configuredName ?? 'default';
+  const tip = tipProps ?? defaults?.tip;
+  const color = colorProps ?? defaults?.color;
+  const mode = modeProps ?? defaults?.mode ?? 'vertical';
   const spinStyle = jssStyle?.spin?.() || ({} as SpinClasses);
-
-  // Semantic DOM
-  const globalSemanticConfig = (!ignoreConfig && config.spin && typeof config.spin === 'object')
-    ? { classNames: config.spin.classNames, styles: config.spin.styles }
-    : undefined;
 
   const semInfo: SpinClassNamesInfo = {
     loading: children ? !!loading : true,
@@ -84,36 +36,34 @@ const Spin = (props: SpinProps = {}) => {
   const [semClass, semStyle] = useSemantic<SpinSemanticKey, SpinClassNamesInfo>(
     props.classNames,
     props.styles,
-    globalSemanticConfig,
+    defaults,
     semInfo,
   );
 
   const renderSpin = (isRoot: boolean) => {
-    const n = name as keyof typeof Spins;
-    if (Spins[n]) {
-      const Comp = Spins[n];
-      const indicatorClass = semClass('indicator');
-      const indicatorStyleObj = semStyle('indicator');
-      const mergedStyle = indicatorStyleObj ? { ...style, ...indicatorStyleObj } : style;
-      const mergedClassName = isRoot
-        ? classNames(className, indicatorClass)
-        : indicatorClass || undefined;
-      return (
-        <Comp
-          {...props}
-          color={color}
-          style={mergedStyle}
-          className={mergedClassName}
-        />
-      );
-    }
-
-    return null;
+    const indicatorClass = semClass('indicator');
+    const indicatorStyle = semStyle('indicator');
+    // Changing variants must remount the animation, even when their DOM shapes match.
+    return (
+      <Indicator
+        key={name}
+        name={name}
+        classes={spinStyle}
+        size={props.size}
+        configuredSize={options?.size}
+        color={color}
+        style={indicatorStyle ? { ...style, ...indicatorStyle } : style}
+        className={isRoot ? classNames(className, indicatorClass) : indicatorClass}
+      />
+    );
   };
 
   const renderTip = () => {
     return (
-      <div className={classNames(tipClassName, spinStyle.tip, semClass('description'))} style={{ color, ...semStyle('description') }}>
+      <div
+        className={classNames(tipClassName, spinStyle.tip, semClass('description'))}
+        style={{ color, ...semStyle('description') }}
+      >
         {typeof tip === 'string' ? <span>{tip}</span> : tip}
       </div>
     );
@@ -144,10 +94,21 @@ const Spin = (props: SpinProps = {}) => {
   };
   const renderContainer = () => {
     return (
-      <div className={classNames(className, spinStyle.rootClass, spinStyle.container, semClass('root'))} style={semStyle('root')}>
+      <div
+        className={classNames(
+          className,
+          spinStyle.rootClass,
+          spinStyle.container,
+          semClass('root'),
+        )}
+        style={semStyle('root')}
+      >
         {children}
         {loading && (
-          <div className={classNames(spinStyle.loading, semClass('section'))} style={semStyle('section')}>
+          <div
+            className={classNames(spinStyle.loading, semClass('section'))}
+            style={semStyle('section')}
+          >
             {renderContent(false)}
           </div>
         )}

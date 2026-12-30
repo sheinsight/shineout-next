@@ -1,7 +1,9 @@
 export const formatSize = (size: string | number) => {
-  const ss = /^(\d+)([%|\w]*)$/.exec(String(size)) || [];
+  const input = String(size).trim();
+  const match = /^(\d+(?:\.\d+)?|\.\d+)(%|[a-z]+)?$/i.exec(input);
   return {
-    value: parseFloat(ss[1]),
-    unit: ss[2] || 'px',
+    expression: /^(?:var|calc|min|max|clamp)\(/i.test(input),
+    value: match ? parseFloat(match[1]) : 40,
+    unit: match?.[2] || 'px',
   };
 };
