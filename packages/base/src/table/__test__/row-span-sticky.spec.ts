@@ -81,11 +81,13 @@ describe('row-span-sticky custom top/bottom offset', () => {
     expect(setup({ [ROW_SPAN_STICKY_BOTTOM_ATTR]: '20' }, -100, 600, 280)).toBe('translate3d(0, 90px, 0)');
   });
 
-  test('updateNativeRowSpanSticky defaults to td padding and honors explicit 0 / custom values', () => {
+  test('updateNativeRowSpanSticky sets top/bottom, defaults to td padding and clears bottom when tall', () => {
     const setup = (
       attrs: Record<string, string>,
       wrapperHeight: number,
       tdPadding = { top: '8px', bottom: '8px' },
+      footerHeight = 0,
+      presetBottom?: string,
     ) => {
       const scrollEl = document.createElement('div');
       Object.defineProperty(scrollEl, 'clientHeight', { value: 300 });
@@ -94,6 +96,12 @@ describe('row-span-sticky custom top/bottom offset', () => {
       const thead = document.createElement('thead');
       Object.defineProperty(thead, 'offsetHeight', { value: 40 });
       tableEl.appendChild(thead);
+
+      if (footerHeight > 0) {
+        const tfoot = document.createElement('tfoot');
+        Object.defineProperty(tfoot, 'offsetHeight', { value: footerHeight });
+        tableEl.appendChild(tfoot);
+      }
 
       const tbody = document.createElement('tbody');
       const tr = document.createElement('tr');
@@ -105,6 +113,7 @@ describe('row-span-sticky custom top/bottom offset', () => {
       wrapper.setAttribute(ROW_SPAN_STICKY_NATIVE_ATTR, 'true');
       Object.entries(attrs).forEach(([k, v]) => wrapper.setAttribute(k, v));
       Object.defineProperty(wrapper, 'offsetHeight', { value: wrapperHeight });
+      if (presetBottom !== undefined) wrapper.style.bottom = presetBottom;
 
       td.appendChild(wrapper);
       tr.appendChild(td);
@@ -112,24 +121,46 @@ describe('row-span-sticky custom top/bottom offset', () => {
       tableEl.appendChild(tbody);
 
       updateNativeRowSpanSticky({ scrollEl, tableEl });
-      return wrapper.style.top;
+      return { top: wrapper.style.top, bottom: wrapper.style.bottom };
     };
 
-    // 短内容：默认 headerHeight(40) + td.paddingTop(8) = 48px
-    expect(setup({}, 100)).toBe('48px');
-    // 显式传 top = 0 -> 40px
-    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '0' }, 100)).toBe('40px');
-    // 自定义 td padding(4px) -> 44px
-    expect(setup({}, 100, { top: '4px', bottom: '4px' })).toBe('44px');
-    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '16' }, 100)).toBe('56px');
-    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '-10' }, 100)).toBe('30px');
+    // 短内容：默认 top = headerHeight(40) + td.paddingTop(8) = 48px，bottom = td.paddingBottom(8) = 8px
+    expect(setup({}, 100)).toEqual({ top: '48px', bottom: '8px' });
+    // 显式传 0
+    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '0', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '0' }, 100)).toEqual({
+      top: '40px',
+      bottom: '0px',
+    });
+    // 自定义 td padding(4px)
+    expect(setup({}, 100, { top: '4px', bottom: '4px' })).toEqual({ top: '44px', bottom: '4px' });
+    // 自定义 top / bottom 偏移
+    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '16', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '24' }, 100)).toEqual({
+      top: '56px',
+      bottom: '24px',
+    });
+    // 负偏移
+    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '-10', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '-6' }, 100)).toEqual({
+      top: '30px',
+      bottom: '-6px',
+    });
+    // 有 tfoot 时 bottom 需要避开表尾
+    expect(setup({ [ROW_SPAN_STICKY_BOTTOM_ATTR]: '20' }, 100, { top: '8px', bottom: '8px' }, 36)).toEqual({
+      top: '48px',
+      bottom: '56px',
+    });
 
-    // 长内容：baseViewHeight = 260
+    // 长内容：baseViewHeight = 260，清空 bottom 避免与负 top 冲突
     // 默认 top=8, bottom=8 -> viewHeight = 244 -> 40 + 8 + (244 - 300) = -8px
-    expect(setup({}, 300)).toBe('-8px');
+    expect(setup({}, 300, { top: '8px', bottom: '8px' }, 0, '8px')).toEqual({ top: '-8px', bottom: '' });
     // 显式 top=0, bottom=0 -> 40 + (260 - 300) = 0px
-    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '0', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '0' }, 300)).toBe('0px');
+    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '0', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '0' }, 300)).toEqual({
+      top: '0px',
+      bottom: '',
+    });
     // top = 16, bottom = 20 -> viewHeight = 224 -> 40 + 16 + (224 - 300) = -20px
-    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '16', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '20' }, 300)).toBe('-20px');
+    expect(setup({ [ROW_SPAN_STICKY_TOP_ATTR]: '16', [ROW_SPAN_STICKY_BOTTOM_ATTR]: '20' }, 300)).toEqual({
+      top: '-20px',
+      bottom: '',
+    });
   });
 });

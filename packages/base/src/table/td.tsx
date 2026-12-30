@@ -46,7 +46,7 @@ const stickyHolderStyle: React.CSSProperties = {
 };
 const stickyContentStyle: React.CSSProperties = { pointerEvents: 'auto' };
 
-// 非虚拟列表：内容留在文档流里，用原生 sticky 吸附，top 由 Table 统一计算
+// 非虚拟列表：内容留在文档流里，用原生 sticky 吸附，top / bottom 由 Table 统一计算
 const nativeStickyStyle: React.CSSProperties = { position: 'sticky', top: 0 };
 
 export default function Td(props: TdProps): JSX.Element {
