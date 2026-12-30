@@ -1,71 +1,48 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import type { BaseDescriptionsProps, DescriptionsItemProps } from './use-descriptions.type';
-import { util, ResponsiveObserve } from '../..';
-import type { Breakpoint, ScreenMap } from '../..';
-
-const { isObject, isNumber, isArray } = util;
-
-const responsiveArray: Breakpoint[] = ['xxxl', 'xxl', 'xl', 'lg', 'md', 'sm', 'xs'];
-
-const getLengthByRow = (arr: DescriptionsItemProps[]) =>
-  isArray(arr) ? arr.reduce((prev, now) => prev + (now.span || 1), 0) : 0;
+import { isObject, isNumber, isArray } from '../../utils/is';
+import ResponsiveObserve, { responsiveArray } from '../../utils/dom/responsiveObserve';
+import type { Breakpoint } from '../../utils/dom/responsiveObserve.type';
 
 const useDescriptions = (props: BaseDescriptionsProps) => {
   const { items, column, valueStyle, labelStyle } = props;
   const [screen, setScreen] = useState<Breakpoint>();
-  const responsiveToken = useRef<string>();
-
-  const renderItem: Array<DescriptionsItemProps[]> = [];
+  const renderItem: DescriptionsItemProps[][] = [];
 
   useEffect(() => {
-    responsiveToken.current = ResponsiveObserve.subscribe((screens: ScreenMap) => {
-      for (let i = 0; i < responsiveArray.length; i++) {
-        const breakPoint: Breakpoint = responsiveArray[i];
-        if (screens[breakPoint]) {
-          setScreen(breakPoint);
-          break;
-        }
-      }
+    // Track resizes even with fixed columns so switching layouts uses the current breakpoint.
+    const token = ResponsiveObserve.subscribe((screens) => {
+      const current = responsiveArray.find((key) => screens[key]);
+      if (current) setScreen(current);
     });
-    return () => {
-      ResponsiveObserve.unsubscribe(responsiveToken.current!);
-    };
+    return () => ResponsiveObserve.unsubscribe(token);
   }, []);
 
   let currentColumn = 3;
-  if (column && isObject(column)) currentColumn = column[screen as Breakpoint] || 3;
-  if (column && isNumber(column) && column > 0) currentColumn = column;
+  if (isObject(column)) currentColumn = column[screen as Breakpoint] || 3;
+  else if (isNumber(column) && column > 0) currentColumn = column;
 
-  if (isArray(items) && items.length && currentColumn) {
-    items.forEach((d: DescriptionsItemProps) => {
-      const lastRenderItem = renderItem[renderItem.length - 1];
-      const lengthRow = getLengthByRow(lastRenderItem);
-      const span = d.span ? (d.span > currentColumn ? currentColumn : d.span) : 1;
-      const newItem = {
-        ...d,
+  if (isArray(items)) {
+    let used = 0;
+    items.forEach((item) => {
+      if (used === 0 || used === currentColumn) {
+        renderItem.push([]);
+        used = 0;
+      }
+      const remaining = currentColumn - used;
+      const span = item.span && item.span > remaining ? remaining : item.span || 1;
+      renderItem[renderItem.length - 1].push({
+        ...item,
         span,
-        itemValueStyle: Object.assign({}, valueStyle, d?.itemValueStyle),
-        itemLabelStyle: Object.assign({}, labelStyle, d?.itemLabelStyle),
-      };
-      if (lengthRow === 0 || lengthRow === currentColumn) renderItem.push([newItem]);
-      else
-        lastRenderItem.push({
-          ...newItem,
-          span: d.span
-            ? d.span > currentColumn - lengthRow
-              ? currentColumn - lengthRow
-              : d.span
-            : 1,
-        });
+        itemValueStyle: Object.assign({}, valueStyle, item.itemValueStyle),
+        itemLabelStyle: Object.assign({}, labelStyle, item.itemLabelStyle),
+      });
+      used += span || 1;
     });
-    const lastRenderItem = renderItem[renderItem.length - 1];
-    const lengthRow = getLengthByRow(lastRenderItem);
-    if (lengthRow < currentColumn)
-      lastRenderItem[lastRenderItem.length - 1].span! += currentColumn - lengthRow;
+    const last = renderItem[renderItem.length - 1];
+    if (last && used < currentColumn) last[last.length - 1].span! += currentColumn - used;
   }
-  return {
-    renderItem,
-  };
+  return { renderItem };
 };
 
 export default useDescriptions;
