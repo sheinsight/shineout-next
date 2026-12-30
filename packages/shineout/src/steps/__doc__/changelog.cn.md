@@ -1,3 +1,10 @@
+## 3.10.6-beta.1
+2026-12-30
+### 🐞 BugFix
+- 修复 `Steps` 圆点模式点击标题或描述时重复触发 `onClick` 和 `onChange` 的问题 ([#1877](https://github.com/sheinsight/shineout-next/pull/1877))
+### 🚀 Performance
+- 优化 `Steps` 步骤内容渲染与样式读取，三个变体共用内容渲染并减少每个步骤的样式订阅次数 ([#1877](https://github.com/sheinsight/shineout-next/pull/1877))
+
 ## 3.10.0-beta.6
 2026-07-24
 ### 💅 Style
