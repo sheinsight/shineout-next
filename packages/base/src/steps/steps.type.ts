@@ -1,5 +1,3 @@
-// import React from 'react';
-import { BaseStepProps, StepProps } from './step.type';
 import { CommonType } from '../common/type';
 import type { SemanticClassNames, SemanticStyles } from '../common/use-semantic';
 
@@ -17,7 +15,14 @@ export type StepsStatusType = 'wait' | 'process' | 'finish' | 'error';
  *
  * @see /docs/rfc/0001-semantic-dom.md
  */
-export type StepsSemanticKey = 'root' | 'step' | 'tail' | 'icon' | 'title' | 'description' | 'content';
+export type StepsSemanticKey =
+  | 'root'
+  | 'step'
+  | 'tail'
+  | 'icon'
+  | 'title'
+  | 'description'
+  | 'content';
 
 /**
  * 传入函数式 `classNames` 时的状态快照。
@@ -137,16 +142,4 @@ export interface StepsProps extends Pick<CommonType, 'className' | 'style' | 'si
    * @version 3.10.0
    */
   styles?: SemanticStyles<StepsSemanticKey>;
-}
-
-export interface StepStyleProps
-  extends Pick<
-      BaseStepProps,
-      'jssStyle' | 'size' | 'status' | 'title' | 'description' | 'renderIcon'
-    >,
-    Pick<StepProps, 'labelPlacement' | 'direction'> {
-  index: number;
-  onChange?: (e: React.MouseEvent<HTMLElement>) => void;
-  semClass: import('../common/use-semantic').SemanticClassFn<StepsSemanticKey>;
-  semStyle: import('../common/use-semantic').SemanticStyleFn<StepsSemanticKey>;
 }
