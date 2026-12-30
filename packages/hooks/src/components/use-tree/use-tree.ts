@@ -405,7 +405,11 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
     return result;
   };
 
-  const initValue = (ids_outer?: KeygenResult[], forceCheck?: boolean) => {
+  const initValue = (
+    selected: ReadonlySet<KeygenResult>,
+    ids_outer?: KeygenResult[],
+    forceCheck?: boolean,
+  ) => {
     let ids = ids_outer;
     if (!context.data || !context.value) {
       return undefined;
@@ -430,24 +434,20 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
 
       if (forceCheck) {
         setValueMap(item, 1);
-        initValue(children, forceCheck);
+        initValue(selected, children, forceCheck);
         continue;
       }
 
-      let childChecked: CheckedStatusType = context.value!.indexOf(item) >= 0 ? 1 : 0;
+      let childChecked: CheckedStatusType = selected.has(item) ? 1 : 0;
 
       // 选中且非 mode 1 和 mode 4，则需要将其子选项统统强制选中
       if (childChecked === 1 && mode !== MODE.MODE_1 && mode !== MODE.MODE_4) {
-        initValue(children, true);
+        initValue(selected, children, true);
       }
       // mode 2 mode 3 mode 的情况下，需要根据 children 内容来决定是否选中
       else if (children.length > 0) {
-        const res: CheckedStatusType = initValue(children)!;
+        const res: CheckedStatusType = initValue(selected, children)!;
         childChecked = mode === MODE.MODE_4 ? childChecked : res;
-      }
-      // 没有子节点的情况下，需要根据 value 来决定是否选中
-      else {
-        childChecked = context.value!.indexOf(item) >= 0 ? 1 : 0;
       }
 
       // 同步状态至 map 中
@@ -467,7 +467,10 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
   const setValue = (value?: KeygenResult[]) => {
     context.value = toArray(value) as KeygenResult[];
     if (value !== context.cachedValue) {
-      initValue();
+      const selected = new Set(context.value);
+      // 保持原来 indexOf 的严格相等语义，NaN 不匹配任何节点。
+      selected.delete(NaN);
+      initValue(selected);
     }
     setUnmatedValue();
 
@@ -528,7 +531,6 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
     if (virtual) {
       setDataFlat(context.dataFlat);
     }
-    initValue();
     setValue(prevValue);
   };
 
