@@ -9,7 +9,8 @@ const SO_PREFIX = 'tabs';
 const {
   panel: tabsPanelClassName,
   tab: tabsTabClassName,
-} = createClassName(SO_PREFIX, ['panel', 'tab'], ['']);
+  show: tabsShowClassName,
+} = createClassName(SO_PREFIX, ['panel', 'tab', 'show'], ['']);
 
 afterEach(cleanup);
 describe('Tabs.Panel[Base]', () => {
@@ -17,29 +18,27 @@ describe('Tabs.Panel[Base]', () => {
 });
 describe('Tabs.Panel[Background]', () => {
   test('should render when set panel background', () => {
-    // const pannel = [
-    //   {
-    //     tab: 'A',
-    //     background: 'red',
-    //   },
-    //   {
-    //     tab: 'B',
-    //     background: 'blue',
-    //   },
-    //   {
-    //     tab: 'C',
-    //     background: 'green',
-    //   },
-    // ]
-    // const { container } = render(
-    //   <Tabs defaultActive={1}>
-    //     {pannel.map(i => (
-    //       <Tabs.Panel key={i.tab} tab={i.tab} activeBackground={i.background}>
-    //         Test
-    //       </Tabs.Panel>
-    //     ))}
-    //   </Tabs>
-    // )
+    const { container } = render(
+      <Tabs defaultActive={1}>
+        <Tabs.Panel tab='A' background='red'>
+          First
+        </Tabs.Panel>
+        <Tabs.Panel tab='B' background='blue'>
+          Second
+        </Tabs.Panel>
+      </Tabs>,
+    );
+    const tabs = container.querySelectorAll(tabsTabClassName);
+    expect(tabs[0]).toHaveStyle({ background: 'red' });
+    expect(tabs[1]).toHaveStyle({ background: 'blue' });
+    const panel = () => container.querySelector(tabsShowClassName);
+    expect(panel()).toHaveTextContent('Second');
+    expect(panel()).toHaveStyle({ background: 'blue' });
+    fireEvent.click(tabs[0]);
+    expect(panel()).toHaveTextContent('First');
+    expect(panel()).toHaveStyle({ background: 'red' });
+    fireEvent.click(tabs[1]);
+    expect(panel()).toHaveStyle({ background: 'blue' });
   });
 });
 describe('Tabs.Panel[Children]', () => {
