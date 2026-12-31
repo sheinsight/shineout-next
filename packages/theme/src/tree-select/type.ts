@@ -352,7 +352,7 @@ export interface TreeSelectTokens {
   treeSelectContentDisabledFontColor: string;
   /**
    * @type {string}
-   * @token Transprent
+   * @token Transparent
    * @description 树选择器选项容器禁用时的背景颜色
    */
   treeSelectContentDisabledBackgroundColor: string;

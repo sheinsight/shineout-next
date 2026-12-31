@@ -1,5 +1,4 @@
-import { cssvar } from '../utils/css-var';
-import { resolveTokenAlias } from '../utils/token-alias';
+import { toVariables } from './variables';
 
 const { figma, compile } = require('./figma.js');
 
@@ -25,23 +24,8 @@ export const tokenToVars = <T extends object>(
   componentToken: T,
   tokens?: { [key: string]: Token },
 ): T => {
-  const token: {
-    [key in keyof T]?: string;
-  } = {};
-  const TOKEN = tokens || Tokens;
-  const SIZE = TOKEN['Size'].value;
-
-  Object.keys(componentToken).forEach((key) => {
-    const Key = key as keyof T & string;
-    const tokenKey = componentToken[Key] as keyof typeof TOKEN & string;
-    const value = resolveTokenAlias(
-      TOKEN[tokenKey]?.value || tokenKey,
-      (name) => TOKEN[name]?.value,
-    );
-    token[Key] = cssvar(tokenKey, value, key, SIZE);
-  });
-
-  return token as T;
+  const source = tokens || Tokens;
+  return toVariables(componentToken, (name) => source[name]?.value);
 };
 
 export default Tokens;

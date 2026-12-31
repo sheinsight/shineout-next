@@ -8,6 +8,13 @@ const Token:Tokens = {
 <% }) -%>
 }
 
+// Public aliases used by useToken. Descriptions and locked entries stay in the design source.
+export const colorAliases = {
+<% tokens.filter(item => item.locked === false).forEach(function (item) { -%>
+  <%- JSON.stringify(item.name) %>: <%- JSON.stringify(item.token) %>,
+<% }) -%>
+};
+
 // @ts-ignore
 const CommonToken:Tokens = {};
 

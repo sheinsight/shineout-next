@@ -136,7 +136,7 @@ export interface TreeTokens {
   treeContentActiveBorderRadius: string;
   /**
    * @type {string}
-   * @token Transprent
+   * @token Transparent
    * @description 树组件节点容器禁用时的背景颜色
    */
   treeContentDisabledBackgroundColor: string;

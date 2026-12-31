@@ -48,7 +48,7 @@ const treeTokenExtraValue = {
       font: { color: 'Brand-6' },
       border: { radius: 'Radius-lesser' },
     },
-    disabled: { background: { color: 'Transprent' }, font: { color: 'Neutral-text-5' } },
+    disabled: { background: { color: 'Transparent' }, font: { color: 'Neutral-text-5' } },
     border: { radius: 'Radius-lesser' },
   },
   drag: { border: { color: 'Brand-6' }, background: { color: 'Brand-1' } },
