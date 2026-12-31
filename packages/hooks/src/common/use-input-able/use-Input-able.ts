@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { isFunc } from '../../utils/is';
-import { shallowEqual } from '../../utils/shallow-equal';
+import { compareProps } from '../../utils/compare-props';
 import usePersistFn from '../use-persist-fn';
 import { useLatestObj } from '../use-latest-obj';
 import { useRender } from '../use-render';
@@ -54,7 +54,7 @@ export default function useInputAble<T, V extends ChangeType<T>>(props: InputAbl
   const handleChange = usePersistFn((v: T, ...other: any[]) => {
     let vv = v;
     if (other.length === 0 || props.filterSameChange) {
-      if (shallowEqual(v, value)) {
+      if (compareProps(v, value)) {
         if (onSameChange) onSameChange(v);
         return;
       }

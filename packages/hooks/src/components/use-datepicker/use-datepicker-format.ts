@@ -5,7 +5,7 @@ import type {
   DatePickerValueType,
   UseDatePickerFormatProps,
 } from './use-datepicker-format.type';
-import shallowEqual, { shallowEqualExceptFalsely } from '../../utils/shallow-equal';
+import { compareProps as shallowEqual, compareRangeValue as shallowEqualExceptFalsely } from '../../utils/compare-props';
 import { usePersistFn } from '../../common/use-persist-fn';
 import useLatestObj from '../../common/use-latest-obj';
 

@@ -6,7 +6,7 @@ import { useFieldSetConsumer } from '../use-form-fieldset/fieldset-context';
 import { isArray } from '../../../utils/is';
 import { validate } from '../../../utils/validate';
 import { deepGet } from '../../../utils/object';
-import { shallowEqual } from '../../../utils/shallow-equal';
+import { compareProps } from '../../../utils/compare-props';
 import usePersistFn from '../../../common/use-persist-fn';
 import { BaseFormControlProps, FormControlContext } from './use-form-control.type';
 import { ObjectType } from '../../../common/type';
@@ -115,7 +115,7 @@ export default function useFormControl<T>(props: BaseFormControlProps<T>) {
         if (error !== errorState) {
           setErrorState(error);
         }
-        if (!shallowEqual(value, latestInfo.valueState)) {
+        if (!compareProps(value, latestInfo.valueState)) {
           if (value === undefined && defaultValue !== undefined) {
             if (clearToUndefined) {
               setValueState(undefined);

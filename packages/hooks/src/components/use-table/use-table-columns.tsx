@@ -3,7 +3,7 @@ import { produce } from '../../utils/immer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import usePersistFn from '../../common/use-persist-fn';
 import { toNum } from '../../utils/number';
-import shallowEqual from '../../utils/shallow-equal';
+import { compareProps } from '../../utils/compare-props';
 export interface UseColumnsProps<Data> {
   columns?: TableColumnItem<Data>[];
   data?: Data[];
@@ -18,7 +18,7 @@ export interface UseColumnsProps<Data> {
 
 // 逐列浅比较：业务常见写法 columns.map(c => ({ ...c })) 每次都会产生新对象，但内容（含 render 引用）不变
 const isColumnsShallowEqual = (a: any[], b: any[]) =>
-  a.length === b.length && a.every((c, i) => shallowEqual(c, b[i]));
+  a.length === b.length && a.every((c, i) => compareProps(c, b[i]));
 
 const getHideExpandCol = (cols: UseColumnsProps<any>['columns'] = []) => {
   const expandCol = cols.find(

@@ -154,7 +154,7 @@ const Tbody = (props: TbodyProps) => {
       ? (prev: any, next: any) => {
           return (
             prev.some((_: any, index: number) => {
-              return !util.shallowEqual(prev?.[index], next?.[index]);
+              return !util.compareProps(prev?.[index], next?.[index]);
             }) || !props.scrolling
           );
         }
@@ -173,9 +173,9 @@ const isTbodyPropsEqual = (prev: TbodyProps, next: TbodyProps) => {
   if (!prev.rowMemo || !next.rowMemo) return false;
   const skip = needLayoutProps(next) ? SEM_STYLE_KEYS : [...SEM_STYLE_KEYS, ...LAYOUT_KEYS];
   return (
-    util.shallowEqual(prev, next, { skip }) &&
-    util.shallowEqual(prev.bodyRowSemStyle, next.bodyRowSemStyle) &&
-    util.shallowEqual(prev.bodyCellSemStyle, next.bodyCellSemStyle)
+    util.compareProps(prev, next, { skip }) &&
+    util.compareProps(prev.bodyRowSemStyle, next.bodyRowSemStyle) &&
+    util.compareProps(prev.bodyCellSemStyle, next.bodyCellSemStyle)
   );
 };
 

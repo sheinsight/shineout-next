@@ -755,7 +755,7 @@ const Cascader = <DataItem, Value extends KeygenResult[]>(
   }, [data]);
 
   // 修复外部受控打开或renderOptionList做全选的场景下，从外部修改value导致的面板勾选情况没有及时同步
-  if ((openProp || props.renderOptionList) && !util.shallowEqual(value, datum.getValue())) {
+  if ((openProp || props.renderOptionList) && !util.compareProps(value, datum.getValue())) {
     datum.setValue(value);
   };
 

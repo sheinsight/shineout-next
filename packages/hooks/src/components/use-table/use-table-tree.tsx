@@ -195,7 +195,7 @@ export const useTableTree = (props: UseTableTreeProps) => {
     // 检查treeData中的每一项，对比expandKeysState，如果expandKeysState有但是children是空的，则需要修正expandKeysState
     const newExpandKeys = expandKeysState.filter((key) => !unmatchExpandKeys.includes(key));
 
-    if (util.shallowEqual(newExpandKeys, expandKeysState)) {
+    if (util.compareProps(newExpandKeys, expandKeysState)) {
       return;
     }
 

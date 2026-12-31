@@ -1,5 +1,5 @@
 import { deepGet } from '../../utils/object';
-import { shallowEqual } from '../../utils/shallow-equal';
+import { compareProps } from '../../utils/compare-props';
 
 interface FlowGuard {
   names: string[];
@@ -34,7 +34,7 @@ export const createFlowGuard = (getFormValue: () => any, globalKey: string) => {
             !!prev &&
             prev.length === next.length &&
             next.every((v, i) =>
-              g.names[i] === globalKey ? shallowEqual(prev[i], v) : prev[i] === v,
+              g.names[i] === globalKey ? compareProps(prev[i], v) : prev[i] === v,
             );
           g.snapshot = next;
           if (!same) updateFn();
