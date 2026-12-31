@@ -1,42 +1,68 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { addResizeObserver } from '../../utils/dom/element';
 
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 interface UseResizeProps {
-  targetRef: {
-    current: HTMLElement | null;
-  };
+  targetRef: { current: HTMLElement | null };
   cb?: (width: number, height: number) => void;
   timer?: number;
 }
-export const useResize = (props: UseResizeProps) => {
-  const { targetRef, timer = 100 } = props;
-  const [width, setWidth] = useState(0);
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    if (!targetRef.current) return;
+
+interface Subscription {
+  el: HTMLElement;
+  timer: number;
+  cb?: UseResizeProps['cb'];
+  retry: boolean;
+  off: () => void;
+}
+
+export const useResize = ({ targetRef, timer = 100, cb }: UseResizeProps) => {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const subscription = useRef<Subscription>();
+
+  // Read the committed node and callback together. A suspended render can
+  // supply a different callback while the previous view is still visible.
+  useBrowserLayoutEffect(() => {
     const el = targetRef.current;
-    if (el && el.offsetParent !== null) {
-      setWidth(el.clientWidth);
-      setHeight(el.clientHeight);
+    const last = subscription.current;
+    if (last && last.el === el && last.timer === timer) {
+      last.cb = cb;
+      // A hidden viewport can become measurable on the next commit, before
+      // its first resize notification. Avoid layout reads on later renders.
+      if (!last.retry) return;
+      last.retry = false;
+    } else {
+      last?.off();
+      subscription.current = undefined;
+      if (!el) return;
+      const off = addResizeObserver(
+        el,
+        (entries: ResizeObserverEntry[] | UIEvent) => {
+          const current = subscription.current;
+          if (current?.el !== el) return;
+          const rect = Array.isArray(entries) && entries[0].contentRect;
+          const width = rect ? rect.width : el.clientWidth;
+          const height = rect ? rect.height : el.clientHeight;
+          current.retry = false;
+          setSize({ width, height });
+          current.cb?.(width, height);
+        },
+        { timer },
+      );
+      subscription.current = { el, timer, cb, off, retry: !el.clientHeight };
     }
-    const clean = addResizeObserver(
-      el,
-      (entry: { contentRect: { width: number; height: number } }[]) => {
-        const { width, height } = entry[0].contentRect;
-        setWidth(width);
-        setHeight(height);
-        props.cb?.(width, height);
-      },
-      {
-        timer,
-        direction: false,
-      },
-    );
-    return () => {
-      if (clean) clean();
-    };
-  }, [targetRef.current]);
-  return { width, height };
+    const { clientWidth: width, clientHeight: height } = el;
+    if (width !== size.width || height !== size.height) setSize({ width, height });
+  });
+  useBrowserLayoutEffect(
+    () => () => {
+      subscription.current?.off();
+      subscription.current = undefined;
+    },
+    [],
+  );
+  return size;
 };
 
 export default useResize;

@@ -36,6 +36,113 @@ describe('Table virtual header height', () => {
     jest.useRealTimers();
   });
 
+  it('measures a virtual row first mounted inside a hidden parent', () => {
+    jest.useFakeTimers();
+    const notify = observeSizes();
+    let visible = false;
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetParent', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return !visible && this.tagName === 'TR' ? null : document.body;
+      });
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(240);
+    const view = render(
+      <Table
+        data={data}
+        keygen='id'
+        columns={columns}
+        virtual
+        height={240}
+        rowHeight={40}
+        hideHeader
+      />,
+    );
+    const spacer = () =>
+      view.container.querySelector<HTMLElement>('[data-soui-role="scroll-container"] + div')!.style
+        .paddingTop;
+    const row = view.container.querySelector('tbody tr')!;
+    expect(spacer()).toBe('3760px');
+    visible = true;
+    jest.spyOn(row, 'getBoundingClientRect').mockReturnValue({ height: 100 } as DOMRect);
+    notify(row, 100);
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    expect(spacer()).toBe('3820px');
+  });
+
+  it('resizes an external viewport without a native ResizeObserver', () => {
+    Reflect.deleteProperty(window, 'ResizeObserver');
+    jest.useFakeTimers();
+    const host = document.createElement('div');
+    let height = 260;
+    const readHeight = jest.fn(() => height);
+    Object.defineProperty(host, 'clientHeight', { get: readHeight });
+    const view = render(
+      <Table
+        data={data}
+        keygen='id'
+        columns={columns}
+        strictRowHeight={50}
+        virtualScrollContainer={() => host}
+      />,
+      { container: host },
+    );
+    const viewport = () =>
+      view.container.querySelector<HTMLElement>('div[style*="position: sticky"]')!;
+    expect(viewport().style.height).toBe('260px');
+    height = 320;
+    fireEvent.resize(window);
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+    expect(viewport().style.height).toBe('320px');
+    view.unmount();
+    readHeight.mockClear();
+    fireEvent.resize(window);
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+    expect(readHeight).not.toHaveBeenCalled();
+  });
+
+  it('applies the new sticky height to the scroll offset on the first window resize', async () => {
+    Reflect.deleteProperty(window, 'ResizeObserver');
+    const host = document.createElement('div');
+    let height = 300;
+    Object.defineProperty(host, 'clientHeight', { get: () => height });
+    render(
+      <Table
+        data={data.slice(0, 25)}
+        keygen='id'
+        columns={columns}
+        strictRowHeight={40}
+        rowsInView={20}
+        hideHeader
+        sticky={{ top: 100 }}
+        virtualScrollContainer={() => host}
+      />,
+      { container: host },
+    );
+    const root = host.firstElementChild!;
+    const sticky = root.querySelector<HTMLElement>('div[style*="position: sticky"]')!;
+    Object.defineProperty(sticky, 'clientHeight', { get: () => parseInt(sticky.style.height, 10) });
+    expect(sticky.style.height).toBe('200px');
+    const bounds = root.getBoundingClientRect();
+    jest.spyOn(root, 'getBoundingClientRect').mockReturnValue({ ...bounds, top: -360 } as DOMRect);
+    host.scrollTop = 360;
+    fireEvent.scroll(host);
+    height = 550;
+    await act(async () => {
+      fireEvent.resize(window);
+    });
+    expect(sticky.style.height).toBe('450px');
+    // 360 of 450 physical pixels maps to 440 of 550 virtual pixels.
+    // With twenty rows mounted, the last window starts at 200px.
+    const body = root.querySelector('tbody')!;
+    expect(body.closest('table')!.style.transform).toBe('translate3d(0, -240px, 0)');
+  });
+
   it.each([true, false])('only counts an inline header (initial sticky=%s)', (initialSticky) => {
     let headerHeight = 39;
     // Fix the inner viewport size to isolate changes to the virtual content size.

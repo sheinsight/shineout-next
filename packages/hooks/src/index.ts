@@ -31,6 +31,7 @@ export * from './common/use-scrollbar-width';
 export * from './common/use-component-memo';
 export * from './common/use-collapse-animation';
 export * from './common/use-boundary';
+export * from './common/use-virtual-rows';
 
 //components
 export * from './components/use-input';

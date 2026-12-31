@@ -32,59 +32,71 @@ export function wrapSpan(
     return item;
   });
 }
-type Handler = (this: Window, ev: UIEvent) => any;
+interface ResizeOptions {
+  direction?: 'x' | 'y' | boolean;
+  timer?: number;
+  // Kept for callers. Unchanged sizes after display:none are now ignored
+  // without putting a shared marker on the DOM node.
+  lazy?: boolean;
+  // Public DOM utility also reports initial sizes and native callbacks.
+  notifyUnchanged?: boolean;
+}
 
-export const addResizeObserver = (
-  el: HTMLElement,
-  handler: any,
-  options: { direction?: 'x' | 'y' | boolean; timer?: number, lazy?: boolean } = {},
-) => {
-  const { direction, timer } = options;
-  const [debounceHandler, cleanTimer] = debounce(handler, timer);
-  let lastWidth: number = el.clientWidth;
-  let lastHeight: number = el.clientHeight;
-  if (window.ResizeObserver) {
-    const h = (entry: { contentRect: { width: number; height: number } }[]) => {
-      const { width, height } = entry[0].contentRect;
-      // 元素不可见（display:none）时跳过：offsetParent 为 null 且尺寸为 0
-      if (el?.offsetParent === null && !width && !height) {
-        options.lazy && el.setAttribute('data-observer-hidden', 'true');
-        return;
-      }
-
-      if (options.lazy && el.getAttribute('data-observer-hidden') === 'true') {
-        el.removeAttribute('data-observer-hidden');
-        // 隐藏前已测量过有效尺寸才跳过；初始化即隐藏（如父容器 display:none）的元素首次可见时需要触发回调
-        if (lastWidth || lastHeight) return;
-      }
-      if (width && direction === 'x') {
-        if (lastWidth !== width) {
-          debounceHandler(entry);
-        }
-      } else if (direction === 'y') {
-        if (height && lastHeight !== height) {
-          debounceHandler(entry);
-        }
-      } else if (lastWidth !== width || lastHeight !== height) {
-        debounceHandler(entry, { x: lastWidth !== width, y: lastHeight !== height });
-      }
-      lastWidth = width;
-      lastHeight = height;
-    };
-    let observer: ResizeObserver | null = new ResizeObserver(h as ResizeObserverCallback);
-    observer.observe(el);
+export const addResizeObserver = (el: HTMLElement, handler: any, options: ResizeOptions = {}) => {
+  const { direction, timer, notifyUnchanged } = options;
+  const Observer = window.ResizeObserver;
+  if (!Observer) {
+    const [resize, cancel] = debounce(handler, timer);
+    window.addEventListener('resize', resize);
     return () => {
-      if (observer) {
-        observer.disconnect();
-      }
-      cleanTimer(this);
-      observer = null;
+      window.removeEventListener('resize', resize);
+      cancel();
     };
   }
-  window.addEventListener('resize', debounceHandler as Handler);
+
+  const raw = notifyUnchanged && !direction;
+  let lastWidth = raw ? 0 : el.clientWidth;
+  let lastHeight = raw ? 0 : el.clientHeight;
+
+  // Compare with the last delivered size. A height change during the
+  // debounce interval must not erase an earlier column width change.
+  const report = (entries: ResizeObserverEntry[]) => {
+    const { width, height } = entries[0].contentRect;
+    const x = width !== lastWidth;
+    const y = height !== lastHeight;
+    lastWidth = width;
+    lastHeight = height;
+    if (direction === 'x' || direction === 'y') {
+      if (direction === 'x' ? width && x : height && y) handler(entries);
+    } else if (notifyUnchanged ? width && height : x || y) {
+      handler(entries, { x, y });
+    }
+  };
+
+  const [notify, cancel] = debounce(raw ? handler : report, timer);
+  let pending: number | undefined;
+  let observer: ResizeObserver | undefined = new Observer((entries, source) => {
+    if (!observer) return;
+    if (raw) return notify.call(source, entries, source);
+    const { width, height } = entries[0].contentRect;
+    if (!notifyUnchanged && !width && !height && el.offsetParent === null) {
+      pending = undefined;
+      cancel();
+      return;
+    }
+    // Changes on the other axis should not restart a delayed callback.
+    if (timer && (direction === 'x' || direction === 'y')) {
+      const next = direction === 'x' ? width : height;
+      if (next === pending) return;
+      pending = next;
+    }
+    notify(entries);
+  });
+  observer.observe(el);
   return () => {
-    window.removeEventListener('resize', handler);
-    cleanTimer();
+    observer?.disconnect();
+    observer = undefined;
+    cancel();
   };
 };
 
@@ -127,13 +139,7 @@ export function getClosestScrollContainer(element: HTMLElement | null): HTMLElem
     return null;
   }
 
-  // 如果元素本身是可滚动的，直接返回
-  if (isScrollable(element)) {
-    return element;
-  }
-
-  // 遍历父元素
-  let parent = element.parentElement;
+  let parent: HTMLElement | null = element;
   while (parent) {
     if (isScrollable(parent)) {
       return parent;
@@ -153,22 +159,16 @@ export function getClosestPositionedContainer(
     return null;
   }
 
-  const isFixable = (el: HTMLElement) => {
-    const style = window.getComputedStyle(el);
-    const position = style.position as React.CSSProperties['position'];
-    return positions.includes(position);
-  };
-
-  // 遍历父元素
   let parent = element.parentElement;
-
   while (parent) {
-    if (isFixable(parent)) {
+    if (
+      positions.includes(
+        window.getComputedStyle(parent).position as React.CSSProperties['position'],
+      )
+    )
       return parent;
-    }
     parent = parent.parentElement;
   }
-
   return null;
 }
 

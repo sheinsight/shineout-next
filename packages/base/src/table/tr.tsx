@@ -133,8 +133,7 @@ const Tr = (props: TrProps) => {
   const shouldObserveRowHeight = !!props.setRowHeight && !props.strictRowHeight;
 
   useEffect(() => {
-    // 祖先元素不可见时（display: none）
-    if (!shouldObserveRowHeight || !trRef.current || !trRef.current.offsetParent) return;
+    if (!shouldObserveRowHeight || !trRef.current) return;
     const cancelObserver = addResizeObserver(trRef.current, setVirtualRowHeight, {
       direction: 'y',
       lazy: true,
