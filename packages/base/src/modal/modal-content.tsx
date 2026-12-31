@@ -1,93 +1,87 @@
 import classNames from 'classnames';
-import React, { useRef, useEffect, useState, useMemo, useContext, useLayoutEffect } from 'react';
+import React, { useRef, useEffect, useState, useContext, useLayoutEffect } from 'react';
 import AlertIcon, { AlertIconMap } from '../alert/alert-icon';
 import Icons from '../icons';
-import { util } from '@sheinx/hooks';
-import { create } from '@shined/reactive';
-import { useDragMove, useDragResize, usePersistFn, useRender } from '@sheinx/hooks';
+import { popupContext, useDragMove, useDragResize, usePersistFn, util } from '@sheinx/hooks';
+import { createStore } from '../common/store';
 import { FormFooterProvider } from '../form/form-footer-context';
-import { popupContext } from '@sheinx/hooks';
 
 import type { ModalContentProps } from './modal-content.type';
 import type { ModalClassNamesInfo, ModalSemanticKey } from './modal.type';
 import { useConfig } from '../config';
 import { useSemantic } from '../common';
 
-let hasMask = false;
+// The first masked portal owns the original page styles. Other portals can
+// close in any order, including while a different one is animating out.
+let scrollLocks = 0;
+let restoreScroll: () => void;
 
-type OriginDocumentStyle = null | {
-  overflow: string;
-  paddingRight: string;
+function lockScroll() {
+  if (scrollLocks === 0) {
+    const { style } = document.documentElement;
+    const gap = window.innerWidth - util.docSize.width;
+    const keys = ['overflow', 'overflow-x', 'overflow-y'];
+    const addPadding =
+      gap > 0 &&
+      !style.paddingRight &&
+      !getComputedStyle(document.documentElement).scrollbarGutter?.includes('stable');
+    const previous = keys.map((key) => ({
+      key,
+      value: style.getPropertyValue(key),
+      priority: style.getPropertyPriority(key),
+    }));
+    style.overflow = 'hidden';
+    if (addPadding) style.paddingRight = `${gap}px`;
+    restoreScroll = () => {
+      style.removeProperty('overflow');
+      for (const { key, value, priority } of previous) {
+        if (value) style.setProperty(key, value, priority);
+      }
+      if (addPadding) style.removeProperty('padding-right');
+    };
+  }
+  scrollLocks += 1;
+  return () => {
+    scrollLocks -= 1;
+    if (!scrollLocks) restoreScroll();
+  };
 }
 
-type CascadeConfig = {
-  instanceId: string;
-  cascadeWidth: number;
-  cascade: boolean;
-  position?: ModalContentProps['position'];
-}
-interface ModalConfig {
-  instanceIds: string[];
-  // 当前处于可见状态且需要显示遮罩的 modal，按打开顺序排列，最后一个即最上层
-  maskIds: string[];
-  cascadeConfigs: CascadeConfig[];
-  originDocumentStyle: OriginDocumentStyle,
+interface Layer {
+  id: string;
+  parent?: string;
+  mask: boolean;
+  side?: 'left' | 'right';
 }
 
-const config = {
-  instanceIds: [],
-  maskIds: [],
-  cascadeConfigs: [],
-  originDocumentStyle: null,
-}
-const state = create<ModalConfig>(config);
+const ParentLayer = React.createContext<{ id: string; visible: boolean } | undefined>(undefined);
+const stacks = createStore<{ layers: Layer[] }>({ layers: [] });
 
-const useModalConfig = () => {
-  return state.useSnapshot();
-};
+// Updating a drawer's side or mask must not move it in front of later portals.
+function useStack({ id, parent, mask, side }: Layer, active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    return () => {
+      stacks.update({ layers: stacks.getSnapshot().layers.filter((layer) => layer.id !== id) });
+    };
+  }, [active, id]);
 
-const addModalInstance = (instanceId: string) => {
-  state.mutate.instanceIds.push(instanceId)
-}
+  useEffect(() => {
+    if (!active) return;
+    const layers = stacks.getSnapshot().layers.slice();
+    const index = layers.findIndex((layer) => layer.id === id);
+    const entry = { id, parent, mask, side };
+    if (index >= 0) {
+      layers[index] = entry;
+    } else {
+      // A nested portal can run its effect before the parent in the same commit.
+      const child = layers.findIndex((layer) => layer.parent === id);
+      layers.splice(child < 0 ? layers.length : child, 0, entry);
+    }
+    stacks.update({ layers });
+  }, [id, parent, active, mask, side]);
 
-const addModalCascadeConfig = (options: CascadeConfig) => {
-  state.mutate.cascadeConfigs.push({
-    cascade: options.cascade,
-    cascadeWidth: options.cascadeWidth,
-    instanceId: options.instanceId,
-    position: options.position,
-  });
-}
-
-const removeModalInstance = (instanceId: string) => {
-  state.mutate.instanceIds = state.mutate.instanceIds.filter((id) => id !== instanceId)
-}
-
-const addModalMaskId = (instanceId: string) => {
-  if (state.mutate.maskIds.includes(instanceId)) return;
-  state.mutate.maskIds.push(instanceId);
-}
-
-const removeModalMaskId = (instanceId: string) => {
-  if (!state.mutate.maskIds.includes(instanceId)) return;
-  state.mutate.maskIds = state.mutate.maskIds.filter((id) => id !== instanceId);
-}
-
-const removeModalCascadeConfig = (instanceId: string) => {
-  if (!state.mutate.cascadeConfigs.length) return;
-  state.mutate.cascadeConfigs = state.mutate.cascadeConfigs.filter((config) => config.instanceId !== instanceId)
-}
-
-const getInstanceIds = () => {
-  return state.mutate.instanceIds;
-}
-
-const setOriginDocumentStyle = (style: OriginDocumentStyle) => {
-  state.mutate.originDocumentStyle = style;
-}
-
-const getOriginDocumentStyle = () => {
-  return state.mutate.originDocumentStyle;
+  return stacks.useSnapshot().layers;
 }
 
 let mousePosition: { x: number; y: number } | null = null;
@@ -113,7 +107,8 @@ const Modal = (props: ModalContentProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const popupCtx = useContext(popupContext);
 
-  const isPositionX = ['left', 'right'].includes(props.position || '');
+  const side = props.position === 'left' || props.position === 'right' ? props.position : undefined;
+  const isPositionX = !!side;
   const isPositionY = ['top', 'bottom'].includes(props.position || '');
 
   const defaultWidth = isPositionX ? 'auto' : 500;
@@ -135,17 +130,22 @@ const Modal = (props: ModalContentProps) => {
   const [origin, setOrigin] = useState('');
   const { current: context } = useRef({
     renderEd: false,
-    isMask: false,
     mouseDownTarget: null as HTMLElement | null,
     mouseUpTarget: null as HTMLElement | null,
     content: null as React.ReactNode,
     instanceId: util.generateUUID(),
   });
 
-  const config = useModalConfig();
-
-  const [animation, setAnimation] = useState(props.visible || props.autoShow);
-  const [visible, setVisible] = useState(props.visible || props.autoShow);
+  // Closing parents keep their last children mounted during the animation.
+  // Pass visibility through context so nested portals also receive the close.
+  const parent = useContext(ParentLayer);
+  const requested = parent?.visible !== false && !!props.visible;
+  const [animation, setAnimation] = useState(requested || props.autoShow);
+  const [visible, setVisible] = useState(requested || props.autoShow);
+  const layer = React.useMemo(() => ({ id: context.instanceId, visible: !!visible }), [
+    context.instanceId,
+    visible,
+  ]);
 
   const moveInfo = useDragMove();
 
@@ -154,46 +154,6 @@ const Modal = (props: ModalContentProps) => {
     defaultHeight: height,
     panelRef,
   });
-
-  const showMask = useMemo(() => {
-    // 遮罩跟随最上层：只有最后一个打开的 modal 显示遮罩，上层关闭后遮罩回到下一层
-    if (props.maskFollowTop) return config.maskIds[config.maskIds.length - 1] === context.instanceId
-    if (props.forceMask) return config.instanceIds.includes(context.instanceId)
-    return config.instanceIds[0] === context.instanceId
-  }, [config.instanceIds, config.maskIds, props.forceMask, props.maskFollowTop])
-
-  const rerender = useRender();
-  const handleMaskVisible = () => {
-    // 多个moal 只有第一个显示的时候才显示遮罩
-    // context.isMask 用来判断是否是第一个显示的modal
-    if (visible && !hasMask) {
-      context.isMask = true;
-      hasMask = true;
-
-      rerender();
-    }
-  };
-
-  useEffect(() => {
-    const index = config.instanceIds.indexOf(context.instanceId);
-
-    if (visible && index === -1) {
-      addModalInstance(context.instanceId);
-      addModalCascadeConfig({
-        instanceId: context.instanceId,
-        position: props.position,
-        cascade: !!props.cascade && !!isPositionX,
-        cascadeWidth: typeof props.cascade === 'object' ? (props.cascade.width || 180) : 180,
-      });
-    }
-
-    if (!visible && index > -1 && !animation) {
-      removeModalInstance(context.instanceId);
-      removeModalCascadeConfig(context.instanceId);
-    }
-  }, [visible, props.position, animation, config.instanceIds])
-
-  useEffect(handleMaskVisible, [visible]);
 
   const updateOrigin = () => {
     // 更新transform-origin
@@ -216,14 +176,9 @@ const Modal = (props: ModalContentProps) => {
     if (props.zoom && !visible) {
       setOrigin('');
     }
-    if (!visible && context.isMask) {
-      hasMask = false;
-      context.isMask = false;
-    }
   });
 
   const handleClose = usePersistFn(() => {
-    removeModalCascadeConfig(context.instanceId)
     if (!visible) return;
     if (props.autoShow) {
       setVisible(false);
@@ -265,64 +220,39 @@ const Modal = (props: ModalContentProps) => {
   }, []);
 
   useEffect(() => {
-    // sync aniamtion
-    if (!props.autoShow) {
-      setVisible(!!props.visible);
+    // A portal first mounted inside a hidden parent has no exit to animate.
+    if (!props.autoShow && requested !== !!visible) {
+      setVisible(requested);
       setAnimation(true);
     }
-  }, [props.visible]);
-
-  const originDocumentStyle = getOriginDocumentStyle();
-
-  // 设置 document.body.style.overflow 和 document.body.style.paddingRight，并记录原始值到 context 中
-  const setDocumentOverflow = usePersistFn(() => {
-    const doc = document.body.parentNode! as HTMLElement;
-    if (context.isMask && !originDocumentStyle) {
-      setOriginDocumentStyle({
-        overflow: doc.style.overflow,
-        paddingRight: doc.style.paddingRight,
-      });
-    }
-    doc.style.overflow = 'hidden';
-    if (!doc.style.paddingRight) {
-      doc.style.paddingRight = `${window.innerWidth - util.docSize.width}px`;
-    }
-  })
-
-  // 还原 document.body.style.overflow 和 document.body.style.paddingRight
-  const resetDocumentOverflow = usePersistFn(() => {
-    const doc = document.body.parentNode! as HTMLElement;
-    // 把originDocumentStyle放到全局管理后，多个modal连续打开关闭场景下，可以正确还原
-    if (originDocumentStyle) {
-      doc.style.overflow = originDocumentStyle.overflow;
-      doc.style.paddingRight = originDocumentStyle.paddingRight;
-    }
-  })
+  }, [requested, visible, props.autoShow]);
 
   const maskProp = props.mask ?? globalConfig.modal?.mask;
   const hideMask = props.hideMask || maskProp === false;
   const maskBlur = typeof maskProp === 'object' && maskProp?.blur;
 
-  // 维护遮罩栈：仅可见且自身需要遮罩的 modal 参与，visible 变为 false 时立即出栈，让下层遮罩及时恢复
-  useEffect(() => {
-    if (props.maskFollowTop && visible && !hideMask) {
-      addModalMaskId(context.instanceId);
-    } else {
-      removeModalMaskId(context.instanceId);
-    }
-  }, [props.maskFollowTop, visible, hideMask]);
-
-  useEffect(() => {
-    if (!hideMask) {
-      if (visible) {
-        setDocumentOverflow();
-      } else {
-        if (config.instanceIds.length === 0) resetDocumentOverflow();
-      }
-    }
-  }, [visible, config.instanceIds]);
-
+  // Keep the portal and its scroll lock through the exit animation. The
+  // next visible mask and the drawer offsets must update when closing starts.
+  const { instanceId } = context;
   const canDestroy = !visible && !animation;
+  const follows = !!(props.maskFollowTop && visible && !hideMask);
+  const layers = useStack(
+    { id: instanceId, parent: parent?.id, mask: follows, side: visible ? side : undefined },
+    !canDestroy,
+  );
+  const index = layers.findIndex((layer) => layer.id === instanceId);
+  const above = layers.slice(index + 1);
+  const showMask = props.maskFollowTop
+    ? follows && index >= 0 && !above.some((layer) => layer.mask)
+    : props.forceMask
+      ? index >= 0
+      : index === 0;
+
+  const lock = !hideMask && !canDestroy;
+  useEffect(() => {
+    if (lock) return lockScroll();
+  }, [lock]);
+
   useEffect(() => {
     // notify parent destroy
     props.shouldDestroy?.(canDestroy);
@@ -331,18 +261,7 @@ const Modal = (props: ModalContentProps) => {
   useEffect(() => {
     // unmount
     return () => {
-      removeModalInstance(context.instanceId)
-      removeModalMaskId(context.instanceId);
-      removeModalCascadeConfig(context.instanceId);
-      const instanceIds = getInstanceIds();
-      if (instanceIds.length === 0) {
-        resetDocumentOverflow();
-      }
       props.shouldDestroy?.(true);
-      if (context.isMask) {
-        context.isMask = false;
-        hasMask = false;
-      }
     };
   }, []);
 
@@ -474,24 +393,6 @@ const Modal = (props: ModalContentProps) => {
     );
   };
 
-  const cascadeStyle = useMemo(() => {
-    if (!props.cascade) return;
-    let instance = 0;
-    const curCascadeConfig = config.cascadeConfigs.find(c => c.instanceId === context.instanceId);
-    const samePositionConfigs = config.cascadeConfigs.filter(c => c.position === curCascadeConfig?.position);
-    const currentIndex = samePositionConfigs.findIndex(c => c.instanceId === context.instanceId);
-    if(curCascadeConfig && currentIndex < samePositionConfigs.length - 1) {
-      instance = curCascadeConfig.cascadeWidth;
-    }
-
-    const marginProp = props.position === 'left' ? 'marginLeft' : 'marginRight';
-    return {
-      willChange: 'margin',
-      [marginProp]: `${instance}px`,
-      transition: instance ? 'margin 0.3s ease 0.05s' : 'margin 0.2s ease',
-    }
-  }, [config.cascadeConfigs, config.instanceIds])
-
   if (!context.renderEd && !visible) return null;
 
   context.renderEd = true;
@@ -502,8 +403,14 @@ const Modal = (props: ModalContentProps) => {
     ...props.style,
     width: props.fullScreen ? undefined : width,
     height: props.fullScreen ? undefined : height,
-    ...cascadeStyle,
   };
+  if (props.cascade && side) {
+    const offset = typeof props.cascade === 'object' ? props.cascade.width || 180 : 180;
+    const displaced = visible && index >= 0 && above.some((layer) => layer.side === side);
+    panelStyle.willChange = 'margin';
+    panelStyle[side === 'left' ? 'marginLeft' : 'marginRight'] = displaced ? `${offset}px` : '0px';
+    panelStyle.transition = displaced ? 'margin 0.3s ease 0.05s' : 'margin 0.2s ease';
+  }
   if (props.resizable) {
     panelStyle.width = resizeInfo.width;
     panelStyle.height = resizeInfo.height;
@@ -588,7 +495,7 @@ const Modal = (props: ModalContentProps) => {
             className={classNames(modalClasses?.panel, props.className, semClass('container'))}
             style={{ ...panelStyle, ...semStyle('container') }}
           >
-            {content}
+            <ParentLayer.Provider value={layer}>{content}</ParentLayer.Provider>
           </div>
         </div>
       </div>

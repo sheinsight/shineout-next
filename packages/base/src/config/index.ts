@@ -1,5 +1,6 @@
 import { util } from '@sheinx/hooks';
-import { create, snapshot } from '@shined/reactive';
+import { isValidElement } from 'react';
+import { createStore } from '../common/store';
 import { LanType, Direction } from './locale/Props';
 import { SpinNameType } from '../spin/spin.type';
 import type { SemanticClassNames, SemanticStyles } from '../common/use-semantic';
@@ -49,7 +50,7 @@ import type { DatePickerSemanticKey } from '../date-picker/date-picker.type';
 import type { FormSemanticKey } from '../form/form.type';
 import type { FormItemSemanticKey } from '../form/form-item.type';
 import type { InputSemanticKey } from '../input/input.type';
-import type { AvatarSemanticKey, AvatarGroupSemanticKey } from '../avatar/avatar.type';
+import type { AvatarGroupSemanticKey } from '../avatar/avatar.type';
 
 export type SpinConfig =
   | SpinNameType
@@ -1193,12 +1194,35 @@ export const defaultConfig: ConfigOption = {
   keepStyleSheet: false,
 };
 
-const state = create<ConfigOption>(defaultConfig);
+// Snapshot only the data in a config patch. DOM containers, React elements
+// and callbacks must still refer to the objects supplied by the caller.
+function copyOption(value: unknown, seen: WeakMap<object, object>): unknown {
+  if (!value || typeof value !== 'object' || isValidElement(value)) return value;
+  const proto = Object.getPrototypeOf(value);
+  const array = Array.isArray(value);
+  // Object.prototype may belong to another window.
+  if (!array && proto && Object.getPrototypeOf(proto) !== null) return value;
+  if (seen.has(value)) return seen.get(value);
 
-export let config: ConfigOption = snapshot(state.mutate);
+  const copy = array ? value.slice() : { ...value };
+  seen.set(value, copy);
+  for (const key of Reflect.ownKeys(copy)) {
+    const option = Reflect.get(copy, key);
+    // Fresh objects in the previous store omitted initially undefined keys.
+    // Existing top-level keys can still be explicitly reset to undefined.
+    if (option === undefined) Reflect.deleteProperty(copy, key);
+    else Reflect.set(copy, key, copyOption(option, seen));
+  }
+  return Object.preventExtensions(copy);
+}
+
+const state = createStore(copyOption(defaultConfig, new WeakMap()) as ConfigOption);
+// Keep writes made directly to the published object out of subsequent updates.
+const publish = () => Object.preventExtensions({ ...state.getSnapshot() });
+export let config = publish();
 
 state.subscribe(() => {
-  config = snapshot(state.mutate);
+  config = publish();
 });
 
 export function getDefaultContainer() {
@@ -1214,18 +1238,17 @@ export function getDefaultContainer() {
   return util.isBrowser() ? document.body : null;
 }
 
-export const useConfig = () => {
-  return state.useSnapshot();
-};
+export const useConfig = state.useSnapshot;
 
 export const setConfig = (option: Partial<ConfigOption>) => {
+  const patch: Partial<ConfigOption> = {};
+  const seen = new WeakMap<object, object>();
   for (const [key, value] of Object.entries(option)) {
-    if (key in config) {
-      const k = key as keyof ConfigOption;
-      // @ts-ignore
-      state.mutate[k] = value;
+    if (Object.prototype.hasOwnProperty.call(state.getSnapshot(), key)) {
+      Reflect.set(patch, key, copyOption(value, seen));
     }
   }
+  state.update(patch);
 };
 
 export { setLocale, getLocale } from './locale/index';

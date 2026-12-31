@@ -236,9 +236,6 @@ importers:
       '@sheinx/hooks':
         specifier: workspace:*
         version: link:../hooks
-      '@shined/reactive':
-        specifier: ^0.3.3
-        version: 0.3.3(react@18.3.1)
       classnames:
         specifier: ^2.0.0
         version: 2.3.2
@@ -246,21 +243,24 @@ importers:
         specifier: '>=3'
         version: 3.33.3
       immer:
-        specifier: ^10.0.0
-        version: 10.0.2
+        specifier: ^9.0.0
+        version: 9.0.21
       react:
         specifier: 18.3.1
         version: 18.3.1
+      use-sync-external-store:
+        specifier: ^1.6.0
+        version: 1.6.0(react@18.3.1)
     devDependencies:
       '@sheinx/shineout-style':
         specifier: workspace:*
         version: link:../shineout-style
+      '@types/use-sync-external-store':
+        specifier: ^1.5.0
+        version: 1.7.0
 
   packages/hooks:
     dependencies:
-      '@shined/reactive':
-        specifier: ^0.3.3
-        version: 0.3.3(react@18.3.1)
       core-js:
         specifier: '>=3'
         version: 3.33.3
@@ -2348,17 +2348,6 @@ packages:
   '@rushstack/ts-command-line@4.17.1':
     resolution: {integrity: sha512-2jweO1O57BYP5qdBGl6apJLB+aRIn5ccIRTPDyULh0KMwVzFqWtw6IZWt1qtUoZD/pD2RNkIOosH6Cq45rIYeg==}
 
-  '@shined/reactive@0.3.3':
-    resolution: {integrity: sha512-UltdJpQsiYOphDWWKjMtSn5jIXgqFc86R2YhcBrGlvivia59D3IGclO1SGqyPNTRyyECLlN/a7u0wZAM2RyDvA==}
-    peerDependencies:
-      '@shined/react-use': '>= 1.0.0'
-      react: 18.3.1
-    peerDependenciesMeta:
-      '@shined/react-use':
-        optional: true
-      react:
-        optional: true
-
   '@sinclair/typebox@0.25.24':
     resolution: {integrity: sha512-XJfwUVUKDHF5ugKwIcxEgc9k8b7HbznCp6eUfWgu710hMPNIO4aw4/zB5RogDQz8nd6gyCDpU9O/m6qYEWY6yQ==}
 
@@ -2714,6 +2703,9 @@ packages:
 
   '@types/unist@3.0.2':
     resolution: {integrity: sha512-dqId9J8K/vGi5Zr7oo212BGii5m3q5Hxlkwy3WpYuKPklmBEvsbMYYyLxAQpSffdLl/gdW0XUpKWFvYmyoWCoQ==}
+
+  '@types/use-sync-external-store@1.7.0':
+    resolution: {integrity: sha512-v8435kzWm3FuxyUa4r8o4sG6b0D+r+uOrzF5MXHxZKW4Haoo6txu/lq56Vio45e2i1nkmFPA+R7myWcmV7Z7Bg==}
 
   '@types/ws@8.5.5':
     resolution: {integrity: sha512-lwhs8hktwxSjf9UaZ9tG5M03PGogvFaH8gUgLNbN9HKIg0dvv6q+gkSuJ8HN4/VbyxkuLzCjlN7GquQ0gUJfIg==}
@@ -4783,9 +4775,6 @@ packages:
 
   immediate@3.0.6:
     resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
-
-  immer@10.0.2:
-    resolution: {integrity: sha512-Rx3CqeqQ19sxUtYV9CU911Vhy8/721wRFnJv3REVGWUmoAcIwzifTsdmJte/MV+0/XpM35LZdQMBGkRIoLPwQA==}
 
   immer@9.0.21:
     resolution: {integrity: sha512-bc4NBHqOqSfRW7POMkHd51LvClaeMXpm8dx0e8oE2GORbq5aRK7Bxl4FyzVLdGtLmvLKL7BTDBG5ACQm4HWjTA==}
@@ -10568,12 +10557,6 @@ snapshots:
       colors: 1.2.5
       string-argv: 0.3.2
 
-  '@shined/reactive@0.3.3(react@18.3.1)':
-    dependencies:
-      use-sync-external-store: 1.6.0(react@18.3.1)
-    optionalDependencies:
-      react: 18.3.1
-
   '@sinclair/typebox@0.25.24': {}
 
   '@sinclair/typebox@0.27.8': {}
@@ -10955,6 +10938,8 @@ snapshots:
   '@types/unist@2.0.6': {}
 
   '@types/unist@3.0.2': {}
+
+  '@types/use-sync-external-store@1.7.0': {}
 
   '@types/ws@8.5.5':
     dependencies:
@@ -13568,8 +13553,6 @@ snapshots:
     optional: true
 
   immediate@3.0.6: {}
-
-  immer@10.0.2: {}
 
   immer@9.0.21: {}
 
