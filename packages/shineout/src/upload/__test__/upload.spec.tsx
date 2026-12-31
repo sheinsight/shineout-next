@@ -1,5 +1,6 @@
 import React from 'react';
-import { cleanup, render, fireEvent, waitFor } from '@testing-library/react';
+import { flushSync } from 'react-dom';
+import { act, cleanup, render, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Upload from '..';
 import mountTest from '../../tests/mountTest';
@@ -315,6 +316,49 @@ describe('Upload[Drop onStart]', () => {
     const uploadWrapper = container.querySelector(wrapper)!;
     attributesTest(uploadWrapper.querySelector(dropItem)!, 'data-soui-dragover', 'false');
   });
+  test('disabling a drop target clears hover until the next drag', () => {
+    const beforeDrop = jest.fn();
+    const { container, rerender } = render(<Upload drop beforeDrop={beforeDrop} />);
+    const target = () => container.querySelector(dropItem)!;
+    expect(target().tagName).toBe('SPAN');
+    fireEvent.dragOver(target());
+    expect(target()).toHaveAttribute('data-soui-dragover', 'true');
+
+    rerender(<Upload drop disabled beforeDrop={beforeDrop} />);
+    expect(target()).toHaveAttribute('data-soui-dragover', 'false');
+    fireEvent.dragOver(target());
+    fireEvent.drop(target(), { dataTransfer: { files: [new File(['sample'], 'item.txt')] } });
+    expect(beforeDrop).not.toHaveBeenCalled();
+    expect(target()).toHaveAttribute('data-soui-dragover', 'false');
+
+    rerender(<Upload drop beforeDrop={beforeDrop} />);
+    expect(target()).toHaveAttribute('data-soui-dragover', 'false');
+    fireEvent.dragOver(target());
+    expect(target()).toHaveAttribute('data-soui-dragover', 'true');
+    fireEvent.dragLeave(target());
+    expect(target()).toHaveAttribute('data-soui-dragover', 'false');
+  });
+
+  test('ignores pending drag events from a previous enabled state', () => {
+    const { container, rerender } = render(<Upload drop />);
+    act(() => {
+      fireEvent.dragOver(container.querySelector(dropItem)!);
+      flushSync(() => rerender(<Upload drop disabled />));
+      flushSync(() => rerender(<Upload drop />));
+    });
+    expect(container.querySelector(dropItem)).toHaveAttribute('data-soui-dragover', 'false');
+  });
+
+  test('turning drop off and on discards the previous drag', () => {
+    const { container, rerender } = render(<Upload drop />);
+    fireEvent.dragOver(container.querySelector(dropItem)!);
+    expect(container.querySelector(dropItem)).toHaveAttribute('data-soui-dragover', 'true');
+    rerender(<Upload drop={false} />);
+    expect(container.querySelector(dropItem)).toBeNull();
+    rerender(<Upload drop />);
+    expect(container.querySelector(dropItem)).toHaveAttribute('data-soui-dragover', 'false');
+  });
+
   test('should upload file when set drop', async () => {
     const files = new File(['content'], 'test.txt');
     const onStart = jest.fn();
