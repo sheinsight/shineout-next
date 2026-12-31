@@ -2,27 +2,61 @@ import { produce } from '../utils/immer';
 import { KeygenResult } from '../common/type';
 import { deepClone } from './clone';
 
+// Visit each occurrence, including a subtree shared by different parents.
+// Each frame remembers the original sibling count, like Array#map/forEach.
+function walkTree<T>(roots: T[], enter: (node: T) => T[] | undefined, leave: (node: T) => void) {
+  if (!Array.isArray(roots)) throw new TypeError('Expected an array of nodes');
+  const stack: { list: T[]; index: number; end: number; node: T }[] = [];
+  const active = new Set<T>();
+  let list = roots;
+  let index = 0;
+  let end = list.length;
+  for (;;) {
+    if (index >= end) {
+      const parent = stack.pop();
+      if (!parent) return;
+      active.delete(parent.node);
+      leave(parent.node);
+      ({ list, index, end } = parent);
+      continue;
+    }
+    const current = index++;
+    if (!(current in list)) continue;
+    const node = list[current];
+    const children = enter(node);
+    if (!children?.length) continue;
+    if (active.has(node)) throw new RangeError('Cyclic tree');
+    active.add(node);
+    stack.push({ list, index, end, node });
+    list = children;
+    index = 0;
+    end = list.length;
+  }
+}
+
 export const getFlattenTree = <T>(
   data: T[],
   childrenKey = 'children' as keyof T,
   wide?: boolean,
 ) => {
-  const arr: T[][] = [];
-  const flatten = (list: T[], path: T[]) => {
-    list.forEach((item) => {
-      const children = item[childrenKey] as any;
-      if (children && children.length > 0) {
-        const clonedPath = [...path];
-        clonedPath.push(item);
-        if (wide) arr.push(clonedPath);
-        flatten(children, clonedPath);
-      } else {
-        arr.push([...path, item]);
+  const paths: T[][] = [];
+  const path: T[] = [];
+  walkTree(
+    data,
+    (node) => {
+      const children = node[childrenKey] as T[] | undefined;
+      path.push(node);
+      if (wide || !children?.length) paths.push(path.slice());
+      if (!children?.length) {
+        path.pop();
+        return;
       }
-    });
-  };
-  flatten(data, []);
-  return arr;
+      if (!Array.isArray(children)) throw new TypeError('Expected an array of children');
+      return children;
+    },
+    () => path.pop(),
+  );
+  return paths;
 };
 
 export const getFilterTree = <DataItem, K extends (node: DataItem) => KeygenResult>(
@@ -38,28 +72,47 @@ export const getFilterTree = <DataItem, K extends (node: DataItem) => KeygenResu
   }: {
     advanced?: boolean;
   } = {},
-) => {
-  const mapFilteredNodeToData = (node: DataItem): DataItem | null => {
-    if (!node) return null;
-    let match = false;
-    if (filterFunc && filterFunc(node)) {
-      if (firstMatchNode) firstMatchNode(node);
-      match = true;
+): (DataItem | null)[] => {
+  const parents: { result: DataItem[]; match: boolean }[] = [];
+  let result: DataItem[] = [];
+  const retain = (node: DataItem, match: boolean, children: DataItem[]) => {
+    if (!children.length && !match) return;
+    const key = keyFunc(node);
+    if (children.length && filterExpandKeys) filterExpandKeys.push(key);
+    if (!node[childrenKey]) {
+      result.push(node);
+      return;
     }
-    const children = ((node[childrenKey] || []) as DataItem[])
-      .map(mapFilteredNodeToData)
-      .filter((n: any) => n);
-    if (children.length || match) {
-      const key = keyFunc(node);
-      if (filterExpandKeys && children.length > 0) filterExpandKeys.push(key);
-      if (!node[childrenKey]) return node;
-      let childNodes = showHitDescendants && match ? node[childrenKey] || [] : children;
-      if (advanced && match && children.length > 0) childNodes = children;
-      return { ...node, [childrenKey]: childNodes };
-    }
-    return null;
+    let next = showHitDescendants && match ? node[childrenKey] || [] : children;
+    if (advanced && children.length) next = children;
+    result.push({ ...node, [childrenKey]: next });
   };
-  return treeNodes!.map(mapFilteredNodeToData).filter((node) => node);
+
+  walkTree(
+    treeNodes!,
+    (node) => {
+      if (!node) return;
+      const match = !!(filterFunc && filterFunc(node));
+      if (match && firstMatchNode) firstMatchNode(node);
+      const children = node[childrenKey] as DataItem[] | undefined;
+      if (children && !Array.isArray(children))
+        throw new TypeError('Expected an array of children');
+      if (children?.length) {
+        parents.push({ result, match });
+        result = [];
+      } else if (match) {
+        retain(node, true, []);
+      }
+      return children;
+    },
+    (node) => {
+      const children = result;
+      const parent = parents.pop()!;
+      result = parent.result;
+      retain(node, parent.match, children);
+    },
+  );
+  return result;
 };
 
 type FilterDatum<DataItem> = {

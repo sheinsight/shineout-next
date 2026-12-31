@@ -1,3 +1,4 @@
+import { util } from '@sheinx/hooks';
 import { produce as immer } from 'immer';
 import { deepClone } from './clone';
 
@@ -14,54 +15,19 @@ export const getFilterTree = <T, K extends (...args: any) => any>(
   showHitDescendants: boolean,
   firstMatchNode?: (node: T) => void,
   { advanced }: Conf = {},
-) => {
-  const mapFilteredNodeToData = (node: T): T | null => {
-    if (!node) return null;
-    let match = false;
-    if (filterFunc(node)) {
-      if (firstMatchNode) firstMatchNode(node);
-      match = true;
-    }
-    //@ts-ignore
-    const children = ((node[childrenKey] || []) as T[])
-      .map(mapFilteredNodeToData)
-      //@ts-ignore
-      .filter((n: T) => n);
-    if (children.length || match) {
-      const key = keyFunc(node);
-      if (filterExpandKeys && children.length > 0) filterExpandKeys.push(key);
-      if (!node[childrenKey]) return node;
-      let childNodes = showHitDescendants && match ? node[childrenKey] || [] : children;
-      if (advanced && match && children.length > 0) childNodes = children;
-      return { ...node, [childrenKey]: childNodes };
-    }
-    return null;
-  };
-  return treeNodes!.map(mapFilteredNodeToData).filter((node) => node);
-};
+) =>
+  util.getFilterTree<T, K>(
+    treeNodes,
+    (node) => filterFunc(node),
+    filterExpandKeys,
+    keyFunc,
+    childrenKey,
+    showHitDescendants,
+    firstMatchNode,
+    { advanced },
+  );
 
-export const getFlattenTree = <T>(
-  data: T[],
-  childrenKey = 'children' as keyof T,
-  wide?: boolean,
-) => {
-  const arr: T[][] = [];
-  const flatten = (list: T[], path: T[]) => {
-    list.forEach((item) => {
-      const children = item[childrenKey] as any;
-      if (children && children.length > 0) {
-        const clonedPath = [...path];
-        clonedPath.push(item);
-        if (wide) arr.push(clonedPath);
-        flatten(children, clonedPath);
-      } else {
-        arr.push([...path, item]);
-      }
-    });
-  };
-  flatten(data, []);
-  return arr;
-};
+export const getFlattenTree = util.getFlattenTree;
 
 type FilterDatum<T> = {
   data: T[];
