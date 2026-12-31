@@ -1,3 +1,9 @@
+## 3.10.6-beta.1
+2026-12-31
+
+### 🚀 Performance
+- 按组件拆分动画关键帧并清理未生效的嵌套样式，减少 `Checkbox`、`Radio`、`DatePicker`、`Carousel`、`Tooltip`、`Spin`、`Menu`、`Tabs`、`Tree` 注册的未使用 CSS 规则，合计关键帧从 93 组降至 49 组 ([#1879](https://github.com/sheinsight/shineout-next/pull/1879))
+
 ## 3.10.5-beta.2
 2026-12-07
 
