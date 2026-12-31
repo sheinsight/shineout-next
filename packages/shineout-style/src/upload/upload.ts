@@ -66,10 +66,6 @@ const uploadStyle: JsStyles<UploadClassType> = {
       border: `1px dashed ${token.uploadImageHandlerBorderColor}`,
       backgroundColor: token.uploadImageHandlerBackgroundColor,
       color: token.uploadImageHandlerFontColor,
-      '&:hover, &:hover': {
-        borderColor: token.uploadImageHandlerHoverBorderColor,
-        color: token.uploadImageHandlerHoverFontColor,
-      },
       '&:hover, &:hover svg': {
         borderColor: token.uploadImageHandlerHoverBorderColor,
         color: token.uploadImageHandlerHoverFontColor,
@@ -331,7 +327,7 @@ const uploadStyle: JsStyles<UploadClassType> = {
     boxShadow: '0 0 0 1px rgba(255,77,80,.1), 0 2px 8px rgba(0,0,0,.15)',
     backgroundColor: token.uploadImageResultTipBackgroundColor,
     fontSize: token.uploadImageResultTipFontSize,
-    fontColor: token.uploadImageResultErrorFontColor,
+    color: token.uploadImageResultErrorFontColor,
     '&::before': {
       position: 'absolute',
       bottom: '100%',
@@ -346,7 +342,8 @@ const uploadStyle: JsStyles<UploadClassType> = {
     },
   },
   dropItem: {
-    ':not(wrapperDisabled) &[data-soui-dragover="true"]': {
+    // 拖拽时可能没有 :hover，保留元素选择器的优先级以覆盖 handler svg 的默认颜色。
+    'span&[data-soui-dragover="true"]': {
       '& $handler, & $imageHandler, & $imageResult': {
         borderColor: 'transparent !important',
         color: token.uploadImageHandlerHoverFontColor,

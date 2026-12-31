@@ -14,49 +14,20 @@ const heightAndTop = {
   top: `var(--button-before-line-top, calc(25% + 1px))`,
 }
 
-const beforeLine = () => ({
+const beforeLine = (background: string, transition?: string) => ({
   '&::before': {
     position: 'absolute',
     content: '" "',
     ...heightAndTop,
     width: 1,
-    background: Token.buttonSplitlineFullBackgroundColor,
+    background,
+    ...(transition && { transition }),
   },
   '&[dir=ltr]::before': {
     left: -1,
   },
   '&[dir=rtl]::before': {
     right: -1,
-  },
-  [`&${bc('dashed')}:hover`]: {
-    '&::before': {
-      height: '100%',
-      top: 0,
-      bottom: 0,
-      borderLeft: '1px dashed currentColor',
-      background: 'none',
-    },
-    // 使用 ::after 在右侧创建分割线，颜色使用当前按钮的 currentColor
-    '&:not(:last-child)::after': {
-      content: '" "',
-      position: 'absolute',
-      height: '100%',
-      top: 0,
-      width: 1,
-      borderLeft: '1px dashed currentColor',
-      background: 'none',
-      zIndex: 1,
-    },
-    '&:not(:last-child)[dir=ltr]::after': {
-      right: -1,
-    },
-    '&:not(:last-child)[dir=rtl]::after': {
-      left: -1,
-    },
-    // 隐藏相邻按钮的左侧分割线，因为已经被 ::after 覆盖了
-    [`& + ${bc('button')}::before`]: {
-      opacity: 0,
-    },
   },
   [`&:not(${bc('disabled')}):not(${bc('dashed')}):hover`]: {
     '&::before': {
@@ -118,7 +89,6 @@ const outlineBeforeLine = (type: ButtonTypeWithoutLink, styles: ButtonStyleType)
   [`&${bc('primary')},&${bc('success')},&${bc('warning')},&${bc('danger')},${bc('secondary')}`]: {
     '&::before': {
       ...heightAndTop,
-      top: `var(--button-before-line-top, calc(25% + 1px))`,
       left: -1,
       width: 1,
       bottom: -1,
@@ -240,26 +210,8 @@ const ButtonGroupStyle: JsStyles<keyof ButtonGroupClasses> = {
     [`& ${bc('button')}:not(${bc('outline')}):not(${bc('dashed')}):not(${bc('text')})`]: {
       position: 'relative',
 
-      '&::before': {
-        // transition: 'all 0.3s',
-      },
-      // secondary 比较特殊，单独拎出来写覆盖掉 &::before
       [`&${bc('secondary')}`]: {
-        ...beforeLine(),
-        '&::before': {
-          position: 'absolute',
-          content: '" "',
-          ...heightAndTop,
-          width: 1,
-          background: Token.buttonSplitlineOutlineBackgroundColor,
-          transition: 'none',
-        },
-        '&[dir=ltr]::before': {
-          left: -1,
-        },
-        '&[dir=rtl]::before': {
-          right: -1,
-        },
+        ...beforeLine(Token.buttonSplitlineOutlineBackgroundColor, 'none'),
         [`& + :not(&),& + * ${bc('button')}:not(&)`]: {
           '&::before': {
             background: 'transparent',
@@ -268,7 +220,7 @@ const ButtonGroupStyle: JsStyles<keyof ButtonGroupClasses> = {
       },
       // primary, success, warning, danger 分割线样式
       [`&${bc('primary')},&${bc('success')},&${bc('warning')},&${bc('danger')}`]: {
-        ...beforeLine(),
+        ...beforeLine(Token.buttonSplitlineFullBackgroundColor),
       },
       // priamry success warning danger secondary 两两之间如果不是紧挨着，则去除中间的分割线
       [`&${bc('primary')},&${bc('success')},&${bc('warning')},&${bc('danger')},${bc('secondary')}`]:

@@ -10,12 +10,6 @@ import { JsStyles } from '../jss-style';
 // 如果用户把整套组件 token 显式传给 setToken，变量会带上默认值，回退不再生效（与按钮、输入框的处理一致）。
 const tabInnerBorderRadius = `var(${getTokenName('tabsTabInnerBorderRadius')}, ${Token.tabsTabBorderRadius})`;
 
-// 尺寸圆角同理：未单独配置 small / large 圆角时回退到默认尺寸的圆角，老用户配置的圆角在各尺寸下依旧生效。
-const smallTabBorderRadius = `var(${getTokenName('tabsSmallTabBorderRadius')}, ${Token.tabsTabBorderRadius})`;
-const smallTabInnerBorderRadius = `var(${getTokenName('tabsSmallTabInnerBorderRadius')}, ${tabInnerBorderRadius})`;
-const largeTabBorderRadius = `var(${getTokenName('tabsLargeTabBorderRadius')}, ${Token.tabsTabBorderRadius})`;
-const largeTabInnerBorderRadius = `var(${getTokenName('tabsLargeTabInnerBorderRadius')}, ${tabInnerBorderRadius})`;
-
 interface AfterOptions {
   top?: number | string;
   bottom?: number | string;
@@ -226,7 +220,6 @@ const getHeaderStyle = () => {
 
     '&[data-soui-shape="fill"] $header': {
       '& $tab': {
-        background: Token.tabsBackgroundColor,
         padding: `${Token.tabsFillPaddingY} 0`,
       },
       '& $tab:first-child': {
@@ -242,6 +235,63 @@ const getHeaderStyle = () => {
         display: 'none',
       },
     },
+  };
+};
+
+// 尺寸圆角同理：未单独配置 small / large 圆角时回退到默认尺寸的圆角，老用户配置的圆角在各尺寸下依旧生效。
+const getSizeStyle = (size: 'Small' | 'Large') => {
+  const radius = `var(${getTokenName(`tabs${size}TabBorderRadius`)}, ${Token.tabsTabBorderRadius})`;
+  const linePadding = `${Token[`tabs${size}LinePaddingTop`]} ${Token[`tabs${size}LinePaddingX`]} ${Token[`tabs${size}LinePaddingBottom`]}`;
+  const innerRadius = `var(${getTokenName(`tabs${size}TabInnerBorderRadius`)}, ${tabInnerBorderRadius})`;
+  return {
+    '& $tab': {
+      fontSize: Token[`tabs${size}TabFontSize`],
+    },
+    // card
+    '& $headerWrapper[data-soui-shape="card"] $header $tab': {
+      padding: `${Token[`tabs${size}CardPaddingY`]} ${Token[`tabs${size}CardPaddingX`]}`,
+      fontSize: Token[`tabs${size}CardFontSize`],
+      '&[data-soui-state="active"]': {
+        fontSize: Token[`tabs${size}CardCheckedFontSize`],
+      },
+    },
+    // line
+    '& $headerWrapper[data-soui-shape="line"] $header $tab': {
+      padding: linePadding,
+      fontSize: Token[`tabs${size}LineFontSize`],
+      '&[data-soui-state="active"]': {
+        fontSize: Token[`tabs${size}LineCheckedFontSize`],
+      },
+    },
+    '& $lineInner': {
+      borderRadius: innerRadius,
+      padding: `${Token[`tabs${size}LineInnerPaddingY`]} ${Token[`tabs${size}LineInnerPaddingX`]}`,
+    },
+    // dash
+    '& $headerWrapper[data-soui-shape="dash"] $header $tab': {
+      padding: linePadding,
+      fontSize: Token[`tabs${size}DashFontSize`],
+      '&[data-soui-state="active"]': {
+        fontSize: Token[`tabs${size}DashActiveFontSize`],
+      },
+    },
+    // fill
+    '& $headerWrapper[data-soui-shape="fill"] $header $tab': {
+      fontSize: Token[`tabs${size}FillFontSize`],
+      padding: `${Token[`tabs${size}FillPaddingY`]} 0`,
+      '&:first-child': {
+        paddingLeft: Token[`tabs${size}FillPaddingX`],
+      },
+      '&:last-child': {
+        paddingRight: Token[`tabs${size}FillPaddingX`],
+      },
+    },
+    '& $fillInner': {
+      borderRadius: innerRadius,
+      padding: `${Token[`tabs${size}FillInnerPaddingY`]} ${Token[`tabs${size}FillInnerPaddingX`]}`,
+    },
+    '& $headerWrapper': getTabRadiusStyle(radius),
+    ...getArrowSizeStyle(Token[`tabs${size}ArrowFontSize`]),
   };
 };
 
@@ -754,106 +804,8 @@ const tabsStyle: JsStyles<keyof TabsClasses> = {
     },
   },
   sticky: {},
-  small: {
-    '& $tab': {
-      fontSize: Token.tabsSmallTabFontSize,
-    },
-    // card
-    '& $headerWrapper[data-soui-shape="card"] $header $tab': {
-      padding: `${Token.tabsSmallCardPaddingY} ${Token.tabsSmallCardPaddingX}`,
-      fontSize: Token.tabsSmallCardFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsSmallCardCheckedFontSize,
-      },
-    },
-    // line
-    '& $headerWrapper[data-soui-shape="line"] $header $tab': {
-      padding: `${Token.tabsSmallLinePaddingTop} ${Token.tabsSmallLinePaddingX} ${Token.tabsSmallLinePaddingBottom}`,
-      fontSize: Token.tabsSmallLineFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsSmallLineCheckedFontSize,
-      },
-    },
-    '& $lineInner': {
-      borderRadius: smallTabInnerBorderRadius,
-      padding: `${Token.tabsSmallLineInnerPaddingY} ${Token.tabsSmallLineInnerPaddingX}`,
-    },
-    // dash
-    '& $headerWrapper[data-soui-shape="dash"] $header $tab': {
-      padding: `${Token.tabsSmallLinePaddingTop} ${Token.tabsSmallLinePaddingX} ${Token.tabsSmallLinePaddingBottom}`,
-      fontSize: Token.tabsSmallDashFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsSmallDashActiveFontSize,
-      },
-    },
-    // fill
-    '& $headerWrapper[data-soui-shape="fill"] $header $tab': {
-      fontSize: Token.tabsSmallFillFontSize,
-      padding: `${Token.tabsSmallFillPaddingY} 0`,
-      '&:first-child': {
-        paddingLeft: Token.tabsSmallFillPaddingX,
-      },
-      '&:last-child': {
-        paddingRight: Token.tabsSmallFillPaddingX,
-      },
-    },
-    '& $fillInner': {
-      borderRadius: smallTabInnerBorderRadius,
-      padding: `${Token.tabsSmallFillInnerPaddingY} ${Token.tabsSmallFillInnerPaddingX}`,
-    },
-    '& $headerWrapper': getTabRadiusStyle(smallTabBorderRadius),
-    ...getArrowSizeStyle(Token.tabsSmallArrowFontSize),
-  },
-  large: {
-    '& $tab': {
-      fontSize: Token.tabsLargeTabFontSize,
-    },
-    // card
-    '& $headerWrapper[data-soui-shape="card"] $header $tab': {
-      padding: `${Token.tabsLargeCardPaddingY} ${Token.tabsLargeCardPaddingX}`,
-      fontSize: Token.tabsLargeCardFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsLargeCardCheckedFontSize,
-      },
-    },
-    // line
-    '& $headerWrapper[data-soui-shape="line"] $header $tab': {
-      padding: `${Token.tabsLargeLinePaddingTop} ${Token.tabsLargeLinePaddingX} ${Token.tabsLargeLinePaddingBottom}`,
-      fontSize: Token.tabsLargeLineFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsLargeLineCheckedFontSize,
-      },
-    },
-    '& $lineInner': {
-      borderRadius: largeTabInnerBorderRadius,
-      padding: `${Token.tabsLargeLineInnerPaddingY} ${Token.tabsLargeLineInnerPaddingX}`,
-    },
-    // dash
-    '& $headerWrapper[data-soui-shape="dash"] $header $tab': {
-      padding: `${Token.tabsLargeLinePaddingTop} ${Token.tabsLargeLinePaddingX} ${Token.tabsLargeLinePaddingBottom}`,
-      fontSize: Token.tabsLargeDashFontSize,
-      '&[data-soui-state="active"]': {
-        fontSize: Token.tabsLargeDashActiveFontSize,
-      },
-    },
-    // fill
-    '& $headerWrapper[data-soui-shape="fill"] $header $tab': {
-      fontSize: Token.tabsLargeFillFontSize,
-      padding: `${Token.tabsLargeFillPaddingY} 0`,
-      '&:first-child': {
-        paddingLeft: Token.tabsLargeFillPaddingX,
-      },
-      '&:last-child': {
-        paddingRight: Token.tabsLargeFillPaddingX,
-      },
-    },
-    '& $fillInner': {
-      borderRadius: largeTabInnerBorderRadius,
-      padding: `${Token.tabsLargeFillInnerPaddingY} ${Token.tabsLargeFillInnerPaddingX}`,
-    },
-    '& $headerWrapper': getTabRadiusStyle(largeTabBorderRadius),
-    ...getArrowSizeStyle(Token.tabsLargeArrowFontSize),
-  },
+  small: getSizeStyle('Small'),
+  large: getSizeStyle('Large'),
 };
 
 export default tabsStyle;

@@ -106,7 +106,6 @@ const badgeStyle: JsStyles<BadgeClassType> = {
   custom: {},
   zoom: {
     animationName: '$animationZoom',
-    animationDirection: '0.3',
     animationFillMode: 'both',
     animationTimingFunction: 'cubic-bezier(0.12, 0.4, 0.29, 1.46)',
   },

@@ -8,8 +8,6 @@ const form: JsStyles<keyof IconClasses> = {
     display: 'inline-block',
     fontSize: 'inherit',
     lineHeight: '1',
-    webkitFontSmoothing: 'antialiased',
-    mozOsxFontSmoothing: 'grayscale',
     fontStyle: 'normal',
     textRendering: 'auto',
   },
