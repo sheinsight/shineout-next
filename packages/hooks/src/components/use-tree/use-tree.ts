@@ -145,8 +145,8 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
   const bindVirtualNode = (id: KeygenResult, update: UpdateFunc) => {
     context.updateMap.set(id, update);
     const isActive = activeProp === id;
-    // 立即调用update函数设置正确的active状态
-    if (isActive) update('active', isActive);
+    // A row can leave the viewport while its active state changes.
+    update('active', isActive);
     return { active: isActive, expanded: !!context.dataFlatStatusMap.get(id)?.expanded };
   };
 
@@ -295,6 +295,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
   };
 
   const initData = (
+    previous: Pick<TreeContext<DataItem>, 'dataMap' | 'dataFlatStatusMap'>,
     data: DataItem[],
     path: KeygenResult[],
     disabled?: boolean,
@@ -315,11 +316,16 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
       context.dataMap.set(id, item);
 
       if (virtual) {
-        context.dataFlatStatusMap.set(id, {
-          active: activeProp === id,
-          expanded: defaultExpandAll ? true : expanded?.includes(id) || false,
-          fetching: false,
-        });
+        // Keep the pending request when a sibling updates. Reusing a key for a
+        // different row must not let its predecessor complete the new request.
+        const prior = previous.dataFlatStatusMap.get(id);
+        const status =
+          prior?.fetching && previous.dataMap.get(id) === item && item[childrenKey] === undefined
+            ? prior
+            : { active: false, expanded: false, fetching: false };
+        status.active = activeProp === id;
+        status.expanded = !!defaultExpandAll || !!expanded?.includes(id);
+        context.dataFlatStatusMap.set(id, status);
         const node = {
           id,
           level,
@@ -350,6 +356,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
 
       if (item && Array.isArray(item[childrenKey])) {
         const _children = initData(
+          previous,
           item[childrenKey] as DataItem[],
           [...path, id],
           mode === MODE.MODE_4 ? disabled : isDisabled,
@@ -509,6 +516,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
   };
 
   const setData = (data?: DataItem[]) => {
+    const previous = { dataMap: context.dataMap, dataFlatStatusMap: context.dataFlatStatusMap };
     const prevValue = context.value || [];
     context.cachedValue = [];
     context.pathMap = new Map();
@@ -524,7 +532,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
       setDataFlat([]);
     }
     if (!data) return;
-    initData(context.data, []);
+    initData(previous, context.data, []);
     if (virtual) {
       setDataFlat(context.dataFlat);
     }
@@ -656,11 +664,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
       : (item[childrenKey] as DataItem[]);
 
     const insertStartNode = dataFlat.find((item) => item.id === id);
-    context.dataFlatStatusMap.set(id, {
-      ...status,
-      expanded: true,
-      fetching: false,
-    });
+    status.expanded = true;
 
     if (!insertStartNode) return;
 
@@ -685,11 +689,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
 
     const status = context.dataFlatStatusMap.get(id);
     if (!status) return;
-    context.dataFlatStatusMap.set(id, {
-      ...status,
-      fetching: false,
-      expanded: false,
-    });
+    status.expanded = false;
     const removeStartIndex = dataFlat.indexOf(removeNode);
     let removeEndIndex = 0;
 
@@ -711,20 +711,12 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
 
   const expandedFlat = (expanded: KeygenResult[]) => {
     if (!context.data) return;
-    context.dataFlatStatusMap.forEach((status, id) => {
-      context.dataFlatStatusMap.set(id, {
-        ...status,
-        expanded: false,
-      });
+    context.dataFlatStatusMap.forEach((status) => {
+      status.expanded = false;
     });
-
     expanded.forEach((id) => {
       const status = context.dataFlatStatusMap.get(id);
-      if (!status) return;
-      context.dataFlatStatusMap.set(id, {
-        ...status,
-        expanded: true,
-      });
+      if (status) status.expanded = true;
     });
 
     const { treeDataInfo } = getExpandVirtualData(
@@ -785,7 +777,7 @@ const useTree = <DataItem>(props: BaseTreeProps<DataItem>) => {
     }
 
     updateInnerCheckStatus();
-  }, [props.data]);
+  }, [props.data, childrenKey]);
 
   useEffect(() => {
     if (props.datum) return;

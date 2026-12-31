@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { BaseTreeVirtualNodeProps } from './use-tree-node.type';
+import useSafeState from '../../common/use-safe-state';
 import usePersistFn from '../../common/use-persist-fn';
+
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const useTreeVirtualNode = <DataItem, Value>(props: BaseTreeVirtualNodeProps<DataItem, Value>) => {
   const { id, data, childrenKey, bindNode, loader, datum } = props;
-  const [active, setActive] = useState(datum?.dataFlatStatusMap.get(id)?.active || false);
-  const [expanded, setExpanded] = useState(datum?.dataFlatStatusMap.get(id)?.expanded || false);
-  const [fetching, setFetching] = useState(datum?.dataFlatStatusMap.get(id)?.fetching || false);
+  const status = datum?.dataFlatStatusMap.get(id);
+  const [active, setActive] = useState(status?.active || false);
+  const [expanded, setExpanded] = useState(status?.expanded || false);
+  // An asynchronous load belongs to the data set, not the row currently mounted for this key.
+  const [local, setLocal] = useSafeState(() => ({ fetching: false }));
+  const fetching = status?.fetching ?? local.fetching;
 
   const update = usePersistFn((key: string, value: boolean) => {
     switch (key) {
@@ -18,32 +24,33 @@ const useTreeVirtualNode = <DataItem, Value>(props: BaseTreeVirtualNodeProps<Dat
       case 'expanded':
         setExpanded(value);
         break;
-      case 'fetching':
-        if (value !== fetching) {
-          setFetching(value);
-        }
+      case 'fetching': {
+        if (status) status.fetching = value;
+        setLocal({ fetching: value });
+        break;
+      }
+      case 'refresh':
+        setLocal({ fetching });
         break;
     }
   });
 
-  const handleToggle = () => {};
-
-  const handleSetFetchind = (v: boolean) => {
-    datum?.dataFlatStatusMap.set(id, {
-      active,
-      expanded,
-      fetching: v,
-    });
-    setFetching(v);
+  const handleSetFetching = (value: boolean) => {
+    if (!status) {
+      setLocal({ fetching: value });
+      return;
+    }
+    status.fetching = value;
+    // The row may have been recycled while the loader was pending. Ask the
+    // current subscriber to read its own map, never push an earlier result into it.
+    const subscriber = datum?.updateMap.get(id);
+    if (subscriber) subscriber('refresh', value);
+    else setLocal({ fetching: value });
   };
 
-  const handleSetExpanded = (v: boolean) => {
-    datum?.dataFlatStatusMap.set(id, {
-      active,
-      expanded: v,
-      fetching,
-    });
-    setExpanded(v);
+  const handleSetExpanded = (value: boolean) => {
+    if (status) status.expanded = value;
+    setExpanded(value);
   };
 
   const isLeaf = () => {
@@ -57,9 +64,13 @@ const useTreeVirtualNode = <DataItem, Value>(props: BaseTreeVirtualNodeProps<Dat
     return true;
   };
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     bindNode(id, update, data);
-  }, []);
+    const subscribers = datum?.updateMap;
+    return () => {
+      if (subscribers?.get(id) === update) subscribers.delete(id);
+    };
+  }, [id]);
 
   return {
     update,
@@ -67,9 +78,9 @@ const useTreeVirtualNode = <DataItem, Value>(props: BaseTreeVirtualNodeProps<Dat
     expanded,
     fetching,
     isLeaf,
-    setFetching: handleSetFetchind,
+    setFetching: handleSetFetching,
     setExpanded: handleSetExpanded,
-    onToggle: handleToggle,
+    onToggle: () => {},
   };
 };
 export default useTreeVirtualNode;

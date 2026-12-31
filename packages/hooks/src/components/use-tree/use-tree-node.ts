@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { BaseTreeNodeProps } from './use-tree-node.type';
 import usePersistFn from '../../common/use-persist-fn';
 
@@ -6,7 +6,21 @@ const useTreeNode = <DataItem, Value>(props: BaseTreeNodeProps<DataItem, Value>)
   const { id, data, bindNode, childrenKey, loader } = props;
   const [active, setActive] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [fetching, setFetching] = useState(false);
+  // Returning to the same object after rendering a different row starts a new load.
+  const owner = useMemo(() => ({ data }), [id, data]);
+  const [request, setRequest] = useState<typeof owner>();
+  const fetching = request === owner;
+  const setFetching = useCallback(
+    (value: React.SetStateAction<boolean>) => {
+      setRequest((pending) => {
+        const current = pending === owner;
+        const next = typeof value === 'function' ? value(current) : value;
+        if (next === current) return pending;
+        return next ? owner : undefined;
+      });
+    },
+    [owner],
+  );
   const [hasTriggered, setHasTriggered] = useState(false);
 
   const get = () => {

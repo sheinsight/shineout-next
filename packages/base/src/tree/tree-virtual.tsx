@@ -5,89 +5,35 @@ import { KeygenResult, FlatNodeType } from '@sheinx/hooks';
 import { VirtualTreeProps } from './tree.type';
 
 const SIZE_MAP = {
-  'small': 28,
-  'default': 36,
-  'large': 42,
-}
+  small: 28,
+  default: 36,
+  large: 42,
+};
 
 const PADDING_Y_MAP = {
-  'small': 3,
-  'default': 0,
-  'large': 0,
-}
+  small: 3,
+  default: 0,
+  large: 0,
+};
 
 const TreeVirtual = <DataItem, Value extends KeygenResult[]>(
   props: VirtualTreeProps<DataItem, Value>,
 ) => {
-  const {
-    jssStyle,
-    height,
-    lineHeight: lineHeightProp,
-    rowsInView,
-    line,
-    mode,
-    contentClass,
-    expandIcons,
-    loader,
-    inlineNode,
-    highlight,
-    parentClickExpand,
-    doubleClickExpand,
-    expanded,
-    keygen,
-    defaultExpandAll,
-    active,
-    isControlled,
-    childrenClass,
-    childrenKey,
-    iconClass,
-    leafClass,
-    nodeClass,
-    actionOnClick,
-    onNodeClick,
-    onToggle,
-    onChange,
-  } = props;
-
+  const { height, lineHeight: lineHeightProp, rowsInView } = props;
   const datum = useTreeContext();
 
   const lineHeight = lineHeightProp || SIZE_MAP[datum.size || 'default'];
 
-  const renderItem = (item: FlatNodeType<DataItem>, index: number) => {
+  const renderItem = (item: FlatNodeType<DataItem>) => {
     const { id, data, level } = item;
 
     return (
       <VirtualTreeNode<DataItem, Value>
-        jssStyle={jssStyle}
+        options={props}
         id={id}
         level={level}
         data={data}
-        index={index}
         key={id}
-        line={line}
-        keygen={keygen}
-        defaultExpandAll={defaultExpandAll}
-        isControlled={isControlled}
-        mode={mode}
-        active={active}
-        childrenClass={childrenClass}
-        childrenKey={childrenKey}
-        renderItem={props.renderItem}
-        iconClass={iconClass}
-        leafClass={leafClass}
-        nodeClass={nodeClass}
-        contentClass={contentClass}
-        expandIcons={expandIcons}
-        loader={loader}
-        inlineNode={inlineNode}
-        highlight={highlight}
-        parentClickExpand={parentClickExpand}
-        doubleClickExpand={doubleClickExpand}
-        expanded={expanded}
-        actionOnClick={actionOnClick}
-        onNodeClick={onNodeClick}
-        onToggle={onToggle}
-        onChange={onChange}
         size={datum.size}
         lineHeight={lineHeight}
       ></VirtualTreeNode>
