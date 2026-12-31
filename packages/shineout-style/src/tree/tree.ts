@@ -132,9 +132,6 @@ const treeStyle: JsStyles<TreeClassType> = {
       '&:not($virtual) $childnode, &:not($virtual) $leaf': {
         marginLeft: 20,
       },
-      '': {
-        marginLeft: 20,
-      },
       '& $node': {
         paddingLeft: 32,
         '&[dir=ltr]::before': { left: 4 },

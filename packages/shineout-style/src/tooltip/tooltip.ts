@@ -5,7 +5,21 @@ import { TooltipClasses } from '@sheinx/base';
 const arrowGap = 12;
 const arrowHeight = 8;
 
-export const tooltipAnimation = {
+// Only the right-hand placements omit the transform fallback.
+function move(transformOrigin: string, transform = 'var(--soui-popup-transform, rotate(0deg))') {
+  return {
+    '0%': { transformOrigin, transform: `${transform} scale(0.5)` },
+    '100%': { transformOrigin, transform: `${transform} scale(1)` },
+  };
+}
+
+// Keep the original animation strings, including their optional trailing semicolon.
+export function popupAnimation(direction: string, end: ';' | '' = ';') {
+  return `$fadeIn 200ms ease, $move${direction} 200ms cubic-bezier(0.22, 0.61, 0.36, 1)${end}`;
+}
+
+// Tooltip matches direction prefixes. Only Popover distinguishes corner placements.
+const axisAnimations = {
   '@keyframes fadeIn': {
     '0%': {
       opacity: 0,
@@ -14,133 +28,33 @@ export const tooltipAnimation = {
       opacity: 1,
     },
   },
-  '@keyframes moveRight': {
-    '0%': {
-      transformOrigin: 'left center',
-      transform: `var(--soui-popup-transform) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'left center',
-      transform: `var(--soui-popup-transform) scale(1)`,
-    },
-  },
-  '@keyframes moveRightTop': {
-    '0%': {
-      transformOrigin: 'left top',
-      transform: `var(--soui-popup-transform) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'left top',
-      transform: `var(--soui-popup-transform) scale(1)`,
-    },
-  },
-  '@keyframes moveRightBottom': {
-    '0%': {
-      transformOrigin: 'left bottom',
-      transform: `var(--soui-popup-transform) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'left bottom',
-      transform: `var(--soui-popup-transform) scale(1)`,
-    },
-  },
-  '@keyframes moveLeft': {
-    '0%': {
-      transformOrigin: 'right center',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right center',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveLeftTop': {
-    '0%': {
-      transformOrigin: 'right top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveLeftBottom': {
-    '0%': {
-      transformOrigin: 'right bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveTop': {
-    '0%': {
-      transformOrigin: 'center bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'center bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveTopLeft': {
-    '0%': {
-      transformOrigin: 'left bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'left bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveTopRight': {
-    '0%': {
-      transformOrigin: 'right bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right bottom',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveBottom': {
-    '0%': {
-      transformOrigin: 'center top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'center top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveBottomLeft': {
-    '0%': {
-      transformOrigin: 'left top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'left top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
-  '@keyframes moveBottomRight': {
-    '0%': {
-      transformOrigin: 'right top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(0.5)`,
-    },
-    '100%': {
-      transformOrigin: 'right top',
-      transform: `var(--soui-popup-transform, rotate(0deg)) scale(1)`,
-    },
-  },
+  '@keyframes moveRight': move('left center', 'var(--soui-popup-transform)'),
+  '@keyframes moveLeft': move('right center'),
+  '@keyframes moveTop': move('center bottom'),
+  '@keyframes moveBottom': move('center top'),
+};
+
+export const tooltipAnimation = {
+  ...axisAnimations,
+  '@keyframes moveRightTop': move('left top', 'var(--soui-popup-transform)'),
+  '@keyframes moveRightBottom': move('left bottom', 'var(--soui-popup-transform)'),
+  '@keyframes moveLeftTop': move('right top'),
+  '@keyframes moveLeftBottom': move('right bottom'),
+  '@keyframes moveTopLeft': move('left bottom'),
+  '@keyframes moveTopRight': move('right bottom'),
+  '@keyframes moveBottomLeft': move('left top'),
+  '@keyframes moveBottomRight': move('right top'),
 };
 
 export const arrowClipPath = 'M 0 8 A 4 4 0 0 0 2.82842712474619 6.82842712474619 L 6.585786437626905 3.0710678118654755 A 2 2 0 0 1 9.414213562373096 3.0710678118654755 L 13.17157287525381 6.82842712474619 A 4 4 0 0 0 16 8 Z';
 
+function tooltipColors(backgroundColor: string, color: string) {
+  return { backgroundColor, color, '--tooltip-background-color': backgroundColor };
+}
+
 const tooltipStyle: JsStyles<keyof TooltipClasses> = {
   rootClass: {},
-  ...tooltipAnimation,
+  ...axisAnimations,
   wrapper: {
     display: 'none',
     cursor: 'pointer',
@@ -175,26 +89,22 @@ const tooltipStyle: JsStyles<keyof TooltipClasses> = {
         transform: 'translate(50%, 27.5%) rotate(45deg)',
       },
     },
-    '&[data-soui-type^="primary"]': {
-      backgroundColor: token.tooltipPrimaryBackgroundColor,
-      color: token.tooltipPrimaryColor,
-      '--tooltip-background-color': token.tooltipPrimaryBackgroundColor,
-    },
-    '&[data-soui-type^="success"]': {
-      backgroundColor: token.tooltipSuccessBackgroundColor,
-      color: token.tooltipSuccessColor,
-      '--tooltip-background-color': token.tooltipSuccessBackgroundColor,
-    },
-    '&[data-soui-type^="warning"]': {
-      backgroundColor: token.tooltipWarningBackgroundColor,
-      color: token.tooltipWarningColor,
-      '--tooltip-background-color': token.tooltipWarningBackgroundColor,
-    },
-    '&[data-soui-type^="danger"]': {
-      backgroundColor: token.tooltipDangerBackgroundColor,
-      color: token.tooltipDangerColor,
-      '--tooltip-background-color': token.tooltipDangerBackgroundColor,
-    },
+    '&[data-soui-type^="primary"]': tooltipColors(
+      token.tooltipPrimaryBackgroundColor,
+      token.tooltipPrimaryColor,
+    ),
+    '&[data-soui-type^="success"]': tooltipColors(
+      token.tooltipSuccessBackgroundColor,
+      token.tooltipSuccessColor,
+    ),
+    '&[data-soui-type^="warning"]': tooltipColors(
+      token.tooltipWarningBackgroundColor,
+      token.tooltipWarningColor,
+    ),
+    '&[data-soui-type^="danger"]': tooltipColors(
+      token.tooltipDangerBackgroundColor,
+      token.tooltipDangerColor,
+    ),
     '&[data-soui-position^="bottom"]': {
       marginTop: arrowGap - 2,
     },
@@ -310,7 +220,7 @@ const tooltipStyle: JsStyles<keyof TooltipClasses> = {
       position: 'absolute',
     },
     '&[data-soui-position^="bottom"]': {
-      animation: '$fadeIn 200ms ease, $moveBottom 200ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+      animation: popupAnimation('Bottom', ''),
       '&::after': {
         width: '100%',
         height: arrowGap,
@@ -319,7 +229,7 @@ const tooltipStyle: JsStyles<keyof TooltipClasses> = {
       },
     },
     '&[data-soui-position^="top"]': {
-      animation: '$fadeIn 200ms ease, $moveTop 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Top'),
       '&::after': {
         width: '100%',
         height: arrowGap,
@@ -328,7 +238,7 @@ const tooltipStyle: JsStyles<keyof TooltipClasses> = {
       },
     },
     '&[data-soui-position^="left"]': {
-      animation: '$fadeIn 200ms ease, $moveLeft 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Left'),
       '&::after': {
         width: arrowGap,
         height: '100%',
@@ -338,7 +248,7 @@ const tooltipStyle: JsStyles<keyof TooltipClasses> = {
       },
     },
     '&[data-soui-position^="right"]': {
-      animation: '$fadeIn 200ms ease, $moveRight 200ms cubic-bezier(0.22, 0.61, 0.36, 1);',
+      animation: popupAnimation('Right'),
       '&::after': {
         width: arrowGap,
         height: '100%',

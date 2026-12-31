@@ -13,9 +13,6 @@ export default {
     opacity: 0.2,
     animation: '$four-dots-1 1.6s linear infinite',
 
-    '& div': {
-      borderRadius: '100%',
-    },
 
     '& svg': {
       fill: Token.spinColor,

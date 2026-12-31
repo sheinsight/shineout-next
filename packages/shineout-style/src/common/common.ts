@@ -2,7 +2,6 @@ import Token from '@sheinx/theme';
 import { CommonClasses } from '@sheinx/base';
 import { JsStyles } from '../jss-style';
 
-
 export type CommonClass = keyof CommonClasses;
 
 const commonStyle: JsStyles<CommonClass> = {
@@ -11,8 +10,7 @@ const commonStyle: JsStyles<CommonClass> = {
   },
 };
 
-
-export const animations = {
+export const carouselAnimations = {
   '@keyframes r2c': {
     '0%': { transform: 'translateX(100%)' },
     '100%': { transform: 'translateX(0)' },
@@ -53,6 +51,9 @@ export const animations = {
     '0%': { opacity: 1 },
     '100%': { opacity: 0 },
   },
+};
+
+export const scaleYAnimation = {
   '@keyframes scale-y-top': {
     '0%': {
       opacity: 0,
@@ -63,10 +64,16 @@ export const animations = {
       transform: 'translateY(-100%) scaleY(1)'
     },
   },
+};
+
+export const bounceAnimation = {
   '@keyframes bounce-in-center': {
     '0%': { transform: 'translate(-50%, -50%) scale(0)' },
     '100%': { transform: 'translate(-50%, -50%) scale(1)' },
   },
 };
+
+// Keep the full collection available to style consumers.
+export const animations = { ...carouselAnimations, ...scaleYAnimation, ...bounceAnimation };
 
 export default commonStyle;

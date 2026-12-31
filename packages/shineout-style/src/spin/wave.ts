@@ -11,7 +11,6 @@ const loop = (count = 5) => {
 };
 
 export default {
-  margin: 'auto',
   fontSize: 10,
   textAlign: 'center',
   whiteSpace: 'nowrap',
@@ -23,9 +22,6 @@ export default {
     background: Token.spinColor,
     animation: '$wave 1.2s infinite ease-in-out',
 
-    ':last-child': {
-      marginRight: 0,
-    },
     ...loop(),
   },
 };
