@@ -1,62 +1,12 @@
+import { innerTitleStyles, resultInput, resultStyles, tagStyles } from '../select/result-styles';
 import token, { getTokenName } from '@sheinx/theme';
 import { JsStyles } from '../jss-style';
-import border from '../input/input-border';
+import border, { selectBorderToken } from '../input/input-border';
 import { TreeSelectClasses } from '@sheinx/base';
 
 export type TreeSelectClassType = keyof TreeSelectClasses;
 
-const inputBorderToken = {
-  lineHeight: token.lineHeightDynamic,
-  borderRadius: token.inputBorderRadius,
-
-  fontSize: token.inputFontSize,
-  fontWeight: token.inputFontWeight,
-  smallFontSize: token.inputSmallFontSize,
-  largeFontSize: token.inputLargeFontSize,
-
-  paddingY: token.selectPaddingY,
-  smallPaddingY: token.selectSmallPaddingY,
-  largePaddingY: token.selectLargePaddingY,
-
-  paddingX: token.selectPaddingX,
-  smallPaddingX: token.selectSmallPaddingX,
-  largePaddingX: token.selectLargePaddingX,
-
-  borderColor: token.inputBorderColor,
-  borderWidth: token.inputBorderWidth,
-  focusBorderColor: token.inputFocusBorderColor,
-  hoverBorderColor: token.inputHoverBorderColor,
-  disabledBorderColor: token.inputDisabledBorderColor,
-  errorBorderColor: token.inputErrorBorderColor,
-  errorHoverBorderColor: token.inputErrorHoverBorderColor,
-  errorFocusBorderColor: token.inputErrorFocusBorderColor,
-
-  fontColor: token.inputFontColor,
-  disabledFontColor: token.inputDisabledFontColor,
-  disabledPlaceholderColor: token.inputDisabledPlaceholderColor,
-
-  backgroundColor: token.inputBackgroundColor,
-  hoverBackgroundColor: token.inputHoverBackgroundColor,
-  focusBackgroundColor: token.inputFocusBackgroundColor,
-  disabledBackgroundColor: token.inputDisabledBackgroundColor,
-  errorBackgroundColor: token.inputErrorBackgroundColor,
-  errorFocusBackgroundColor: token.inputErrorFocusBackgroundColor,
-  errorHoverBackgroundColor: token.inputErrorHoverBackgroundColor,
-
-  focusShadow: token.inputFocusShadow,
-  errorFocusShadow: token.inputErrorFocusShadow,
-
-  innerTitlePaddingY: token.inputInnerPaddingY,
-  innerTitlePaddingX: token.inputInnerPaddingX,
-
-  smallInnerTitlePaddingY: token.inputInnerSmallPaddingY,
-  smallInnerTitlePaddingX: token.inputInnerSmallPaddingX,
-
-  largeInnerTitlePaddingY: token.inputInnerLargePaddingY,
-  largeInnerTitlePaddingX: token.inputInnerLargePaddingX,
-};
-
-const inputBorder = border('wrapper', inputBorderToken);
+const inputBorder = border('wrapper', selectBorderToken);
 const { wrapper, wrapperDisabled, ...resetWrapper } = inputBorder;
 
 const treeSelectStyle: JsStyles<TreeSelectClassType> = {
@@ -69,25 +19,7 @@ const treeSelectStyle: JsStyles<TreeSelectClassType> = {
     cursor: 'pointer',
     ...wrapper,
 
-    '&$wrapperInnerTitle': {
-      '& $placeholder,$ellipsis,$space,input': {
-        marginTop: 0,
-        marginBottom: 0,
-      },
-      '& $tag': {
-        marginTop: 0,
-        marginBottom: token.selectInnerTitleMarginY,
-        paddingTop: 0,
-        paddingBottom: 0,
-        border: 'none',
-      },
-      '&$wrapperSmall $tag': {
-        marginBottom: 2,
-      },
-      '&$wrapperLarge $tag': {
-        marginBottom: 2,
-      },
-    },
+    ...innerTitleStyles(),
     '&$wrapperSmall': {
       '& $tag': {
         marginTop: 1,
@@ -185,112 +117,8 @@ const treeSelectStyle: JsStyles<TreeSelectClassType> = {
     lineHeight: token.lineHeightDynamic,
   },
   hideTag: {},
-  resultTextWrapper: {
-    display: 'flex',
-    flex: '1',
-    minWidth: 0,
-    textAlign: 'left',
-
-    '& > input': {
-      marginTop: 2,
-      marginBottom: 2,
-      color: 'inherit',
-      padding: 0,
-      border: 0,
-      outline: 0,
-      fontSize: 'inherit',
-      lineHeight: token.lineHeightDynamic,
-      backgroundColor: 'transparent',
-      minWidth: 12,
-      maxWidth: '100%',
-      // flex: 1,
-      width: 12,
-      overflow: 'hidden',
-      whiteSpace: 'nowrap',
-      textOverflow: 'ellipsis',
-      '&::placeholder': {
-        color: token.inputPlaceholderColor,
-      },
-    },
-  },
-  resultAlignLeft: {
-    '& $resultTextWrapper': {
-      textAlign: 'left',
-    },
-  },
-  resultAlignRight: {
-    '& $resultTextWrapper': {
-      textAlign: 'right',
-    },
-  },
-  resultAlignCenter: {
-    '& $resultTextWrapper': {
-      textAlign: 'center',
-    },
-  },
-  resultText: {
-    lineHeight: token.lineHeightDynamic,
-    position: 'relative',
-    flex: '1',
-    minWidth: 0,
-    '&::before': {
-      content: '""',
-      display: 'inline-block',
-    },
-  },
-  resultTextPadding: {
-    position: 'absolute',
-    padding: `0 ${token.treeSelectResultTextPaddingX}`,
-    left: `calc(-1 * ${token.treeSelectResultTextPaddingX})`,
-    right: `calc(-1 * ${token.treeSelectResultTextPaddingX})`,
-    top: '0',
-    bottom: '0',
-    borderRadius: token.treeSelectResultTextBorderRadius,
-    '& > input': {
-      color: 'inherit',
-      padding: '0',
-      border: '0',
-      outline: '0',
-      fontSize: 'inherit',
-      lineHeight: token.lineHeightDynamic,
-      backgroundColor: 'transparent',
-      width: '100%',
-      '&::placeholder': {
-        color: token.inputPlaceholderColor,
-      },
-    },
-  },
-  resultTextActive: {
-    '& $resultTextPadding': {
-      backgroundColor: token.treeSelectResultTextActiveBackgroundColor,
-    },
-  },
-  resultTextDisabled: {
-    color: token.inputDisabledFontColor,
-    cursor: 'not-allowed',
-    '& input::placeholder': {
-      color: token.inputDisabledPlaceholderColor,
-    },
-  },
-  compressedWrapper: {
-    width: 0,
-    overflow: 'hidden',
-  },
-  compressedBoundWrapper: {
-    overflow: 'auto',
-  },
-  controlMouse: {
-    '& $optionInner:hover': {
-      backgroundColor: token.treeSelectOptionHoverBackgroundColor,
-    },
-  },
-  controlKeyboard: {
-    '& $optionHover': {
-      '& $optionInner': {
-        backgroundColor: token.treeSelectOptionHoverBackgroundColor,
-      },
-    },
-  },
+  ...resultInput('treeSelect'),
+  ...resultStyles('treeSelect'),
   placeholder: {
     color: token.inputPlaceholderColor,
     lineHeight: token.lineHeightDynamic,
@@ -430,37 +258,7 @@ const treeSelectStyle: JsStyles<TreeSelectClassType> = {
       marginRight: 0,
     },
   },
-  tagOnly: {
-    flexShrink: 1,
-    minWidth: 42,
-  },
-  space: {
-    marginTop: token.treeSelectPlaceholderMarginY,
-    marginBottom: token.treeSelectPlaceholderMarginY,
-  },
-  inputPlaceholder: {
-    pointerEvents: 'none',
-    opacity: 0.5,
-    inset: 0,
-    position: 'absolute',
-    padding: `${token.selectOptionInnerPaddingY} ${token.selectOptionInnerPaddingX}`,
-  },
-  inputMirror: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    visibility: 'hidden',
-  },
-  moreWrapper: {
-    width: 'max-content',
-    maxWidth: 400,
-    maxHeight: 160,
-    overflow: 'auto',
-    padding: `${token.treeSelectMorePaddingY} ${token.treeSelectMorePaddingX}`,
-    '& $tag': {
-      maxWidth: 'none',
-    },
-  },
+  ...tagStyles('treeSelect'),
   virtualList: {
     margin: 0,
     padding: 0,

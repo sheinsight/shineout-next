@@ -15,14 +15,13 @@ import classNames from 'classnames';
 import { TreeSelectProps, ResultItem, TreeSelectSemanticKey } from './tree-select.type';
 import { TreeSelectClasses } from './tree-select.type';
 import { AbsoluteList } from '../absolute-list';
-import useInnerTitle from '../common/use-inner-title';
+import usePickerHeader, { isPickerEmpty } from '../select/use-picker-header';
 import AnimationList from '../animation-list';
 import Result from '../select/result';
 import Spin from '../spin';
 import Icons from '../icons';
 import Tree from '../tree';
 import useWithFormConfig from '../common/use-with-form-config';
-import useTip from '../common/use-tip';
 import { getLocale, useConfig } from '../config';
 import { FormFieldContext } from '../form/form-field-context';
 import { useSemantic } from '../common/use-semantic';
@@ -30,8 +29,8 @@ import { useSemantic } from '../common/use-semantic';
 export type TreeSelectValueType = KeygenResult | KeygenResult[];
 
 const defaultProps = {
-  data: []
-}
+  data: [],
+};
 
 const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
   props0: TreeSelectProps<DataItem, Value>,
@@ -42,7 +41,6 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
 
   const {
     jssStyle,
-    className,
     size,
     adjust = true,
     value: valueProp,
@@ -52,11 +50,6 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     mode = 1,
     line = false,
     reFocus = false,
-    innerTitle,
-    clearable = true,
-    border = true,
-    underline,
-    showArrow = true,
     focusSelected = true,
     position: positionProp = 'bottom-left',
     open: openProp,
@@ -116,12 +109,12 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     ? disabledProp.disabled
     : disabledProp;
 
-  const blurEvent = useRef<(() => void) | null>();
+  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>();
+  const blurEvent = useRef<(() => void) | null>();
   const { current: context } = useRef({
     cachedMap: new Map(),
   });
-  const [focused, setFocused] = useState(false);
   const [virtualExpanded, setVirtualExpanded] = useState<KeygenResult[]>([]);
 
   const { value, onChange } = useTreeSelect({
@@ -134,18 +127,7 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     beforeChange,
   });
 
-  const checkEmpty = () => {
-    let isEmpty;
-    if (multiple) {
-      isEmpty = !value || (Array.isArray(value) && value.length === 0);
-    } else {
-      isEmpty = util.isEmpty(value);
-    }
-
-    return isEmpty;
-  };
-
-  const isEmpty = checkEmpty();
+  const isEmpty = isPickerEmpty(value, multiple);
 
   const {
     filterText,
@@ -225,16 +207,7 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     }
   });
 
-  const {
-    open,
-    position,
-    targetRef,
-    popupRef,
-    openPop,
-    closePop,
-    Provider: PopupProvider,
-    providerValue: popupProviderValue,
-  } = usePopup({
+  const popup = usePopup({
     open: openProp,
     onCollapse: onCollapse,
     disabled: false,
@@ -242,6 +215,7 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     position: util.getRTLPosition(positionProp, direction === 'rtl'),
     esc: config.popupEsc,
   });
+  const { open, position, targetRef, popupRef, closePop } = popup;
 
   const [hadOpened, setHadOpened] = useState(false);
 
@@ -251,37 +225,18 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     }
   }, [open]);
 
-  const tipNode = useTip({
-    popover: props.popover,
-    popoverProps: props.popoverProps,
-    error: props.error,
-    tip: props.tip,
+  const { tipNode, rootClass, focusAndOpen, renderPickerHeader } = usePickerHeader(props, {
+    kind: 'treeSelect',
+    popup,
     focused,
-    rootRef: targetRef,
-    jssStyle: props.jssStyle,
+    inputRef,
+    styles,
+    semClass,
+    semStyle,
+    disabled: disabled === true,
+    empty: isEmpty,
+    hasTitleValue: !!(value && value.length),
   });
-
-  const rootClass = classNames(
-    className,
-    styles?.rootClass,
-    styles?.wrapper,
-    isEmpty && styles.wrapperEmpty,
-    open && styles?.wrapperOpen,
-    disabled === true && styles?.wrapperDisabled,
-    !!open && styles?.wrapperFocus,
-    disabled !== true && focused && styles?.wrapperFocus,
-    innerTitle && styles?.wrapperInnerTitle,
-    size === 'small' && styles?.wrapperSmall,
-    size === 'large' && styles?.wrapperLarge,
-    (!!props.error || props.status === 'error') && styles?.wrapperError,
-    clearable && styles?.clearable,
-    !border && styles?.wrapperNoBorder,
-    !!underline && styles?.wrapperUnderline,
-    {
-      [styles?.multiple]: multiple,
-    },
-    semClass('root'),
-  );
 
   const getRenderItem = (
     data: DataItem,
@@ -299,30 +254,6 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
   const getRenderResult = (data: DataItem) => {
     if (!renderResultProp) return renderItem(data);
     return typeof renderResultProp === 'function' ? renderResultProp(data) : data[renderResultProp];
-  };
-
-  // 点击 Select 结果框的处理方法
-  const handleResultClick = usePersistFn((e) => {
-    if (disabled === true) return;
-    if (!focused) {
-      inputRef.current?.focus();
-    }
-    if (open) {
-      if (e.target.tagName === 'INPUT') {
-        return;
-      }
-      closePop();
-    } else {
-      openPop();
-    }
-  });
-
-  const focusAndOpen = () => {
-    if (!focused) {
-      inputRef.current?.focus();
-    } else {
-      openPop();
-    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -359,49 +290,6 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     }
     if (open) closePop();
     if (props.onClear) props.onClear();
-  };
-
-  const renderClearable = () => {
-    if (!multiple !== undefined && !showArrow) return null;
-    const defaultIcon = multiple ? Icons.treeSelect.More : Icons.treeSelect.DropdownArrow;
-
-    const arrow = (
-      <span
-        className={classNames(styles.arrowIcon, open && !compressed && styles.arrowIconOpen)}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
-
-    const close = (
-      <span className={styles.clearIcon} onClick={handleClear}>
-        {isEmpty ? arrow : Icons.treeSelect.Close}
-      </span>
-    );
-
-    return (
-      <>
-        {close}
-        {!open && arrow}
-      </>
-    );
-  };
-
-  const renderIcon = () => {
-    if (clearable && !isEmpty && disabled !== true) {
-      return renderClearable();
-    }
-    if (!multiple && !showArrow) return null;
-    const defaultIcon = multiple ? Icons.treeSelect.More : Icons.treeSelect.DropdownArrow;
-    return (
-      <span
-        className={classNames(styles.arrowIcon, open && !compressed && styles.arrowIconOpen)}
-        onClick={handleResultClick}
-      >
-        {defaultIcon}
-      </span>
-    );
   };
 
   const getDataById = usePersistFn((id: KeygenResult) => {
@@ -557,14 +445,6 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     handleChange(item, dataKey);
   };
 
-  // innerTitle 模式
-  const renderInnerTitle = useInnerTitle({
-    open: open || !!(value && value.length),
-    size,
-    jssStyle,
-    innerTitle,
-  });
-
   const getResultByValue = usePersistFn((arr: Value) => {
     const result = (Array.isArray(arr) ? arr : [arr])
       .map((id) => {
@@ -581,66 +461,45 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     return value;
   };
 
-  const renderResult = () => {
-    const result = (
-      <div className={classNames(styles?.result)}>
-        <Result
-          trim={trim}
-          jssStyle={jssStyle}
-          size={size}
-          value={getResultValue() as any}
-          data={data}
-          focus={open}
-          reFocus={reFocus}
-          keygen={keygen as any}
-          disabled={disabled}
-          compressed={compressed}
-          compressedBound={compressedBound}
-          renderCompressed={renderCompressed}
-          compressedClassName={compressedClassName}
-          multiple={multiple}
-          placeholder={placeholder}
-          renderItem={renderItem as any}
-          childrenKey={childrenKey}
-          renderResult={getRenderResult}
-          resultClassName={resultClassName}
-          renderUnmatched={renderUnmatched}
-          allowOnFilter={showInput}
-          focusSelected={focusSelected}
-          inputText={inputText}
-          filterText={filterText}
-          onFilter={handleFilter}
-          onRef={inputRef}
-          inputRef={inputRef}
-          checkUnMatched={checkUnMatched}
-          onClearCreatedData={onClearCreatedData}
-          getDataByValues={getResultByValue}
-          onRemove={handleRemove}
-          classes={styles}
-          setInputText={setInputText}
-        ></Result>
-      </div>
+  const renderResult = () =>
+    renderPickerHeader(
+      <Result
+        trim={trim}
+        jssStyle={jssStyle}
+        size={size}
+        value={getResultValue() as any}
+        data={data}
+        focus={open}
+        reFocus={reFocus}
+        keygen={keygen as any}
+        disabled={disabled}
+        compressed={compressed}
+        compressedBound={compressedBound}
+        renderCompressed={renderCompressed}
+        compressedClassName={compressedClassName}
+        multiple={multiple}
+        placeholder={placeholder}
+        renderItem={renderItem as any}
+        childrenKey={childrenKey}
+        renderResult={getRenderResult}
+        resultClassName={resultClassName}
+        renderUnmatched={renderUnmatched}
+        allowOnFilter={showInput}
+        focusSelected={focusSelected}
+        inputText={inputText}
+        filterText={filterText}
+        onFilter={handleFilter}
+        onRef={inputRef}
+        inputRef={inputRef}
+        checkUnMatched={checkUnMatched}
+        onClearCreatedData={onClearCreatedData}
+        getDataByValues={getResultByValue}
+        onRemove={handleRemove}
+        classes={styles}
+        setInputText={setInputText}
+      />,
+      handleClear,
     );
-
-    return (
-      <PopupProvider value={popupProviderValue}>
-        <div
-          className={classNames(
-            styles?.resultWrapper,
-            styles?.wrapperPaddingBox,
-            styles?.wrapperInnerTitleTop,
-            styles?.wrapperInnerTitleBottom,
-            semClass('header'),
-          )}
-          style={semStyle('header')}
-          onClick={handleResultClick}
-        >
-          {renderInnerTitle(result)}
-          <div className={styles.iconWrapper}>{renderIcon()}</div>
-        </div>
-      </PopupProvider>
-    );
-  };
 
   const renderActive = (item: DataItem) => {
     const items = renderItem(item);
@@ -690,15 +549,18 @@ const TreeSelect = <DataItem, Value extends TreeSelectValueType>(
     const style = { maxHeight: height };
     let rootStyle = { padding: '0 4px' };
     if (!virtual) {
-      if(size === 'small') {
+      if (size === 'small') {
         rootStyle = { padding: '3px 4px' };
-      } else if(size === 'large') {
+      } else if (size === 'large') {
         rootStyle = { padding: '0 5px' };
       }
     }
 
     const tree = (
-      <div className={classNames(styles.tree, styles.treeWrapper, semClass('list'))} style={{ ...style, ...semStyle('list') }}>
+      <div
+        className={classNames(styles.tree, styles.treeWrapper, semClass('list'))}
+        style={{ ...style, ...semStyle('list') }}
+      >
         <Tree
           rootStyle={rootStyle}
           jssStyle={jssStyle}

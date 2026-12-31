@@ -6,7 +6,6 @@ export interface ListColumnsOptionProps<DataItem, Value>
   data: DataItem;
   datum: DatumType<DataItem, Value>;
   renderItem: (data: DataItem, index?: number) => React.ReactNode;
-  closePop: () => void;
   semClass?: (key: SelectSemanticKey) => string | undefined;
   semStyle?: (key: SelectSemanticKey) => React.CSSProperties | undefined;
 }
