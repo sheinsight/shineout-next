@@ -1,5 +1,7 @@
 import { defineConfig } from 'father';
 export default defineConfig({
+  // Match the supported browsers instead of Father's default IE 11 target.
+  targets: { chrome: 49, firefox: 83, safari: 13, edge: 16, opera: 36 },
   umd: {
     name: 'Shineout',
     output: 'dist/umd1',
