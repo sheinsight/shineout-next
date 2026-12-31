@@ -120,7 +120,7 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
   };
 
   const [mode, setMode] = useState(getDefaultMode(type));
-  const [currentArr, setCurrentArr] = useState(getCurrentArr());
+  const [currentArr, setCurrentArr] = useState(getCurrentArr);
   const [targetArr, setTargetArr] = useState<Array<Date | undefined>>([]);
   const [inputArr, setInputArr] = useState<Array<Date | undefined>>([]);
   const [params, setParams] = useState<{ type: any; quick: any }>({
@@ -128,8 +128,11 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
     quick: undefined,
   });
 
+  const [stateDate, setStateDate] = useState(() => convertValueToDateArr(value, format, options));
   const { current: context } = useRef({
-    cachedDateArr: convertValueToDateArr(value, format, options),
+    cachedDateArr: stateDate,
+    value: value as DatePickerValueType,
+    timeZone: options.timeZone,
     modeDisabledStart: {} as Record<string, (d: Date, triggerType?: string) => boolean>,
     modeDisabledEnd: {} as Record<string, (d: Date, triggerType?: string) => boolean>,
   });
@@ -137,7 +140,6 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
   type FormatValueType = Value extends any[] ? string[] : string;
 
   // 当edit 为true时，stateDate 否则返回 props date
-  const [stateDate, setStateDate] = useState<(Date | undefined)[]>(context.cachedDateArr);
   const [edit, setEdit] = useState(false);
 
   // 收集所有的disabled
@@ -249,8 +251,38 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
 
   const handlePropsValueChange = (value: DatePickerValueType) => {
     const dateArr = convertValueToDateArr(value, format, options);
+    const { cachedDateArr, timeZone, value: previous } = context;
     context.cachedDateArr = dateArr;
-    setStateDate(dateArr);
+    context.value = value;
+    context.timeZone = options.timeZone;
+    if (timeZone !== options.timeZone) {
+      // The controlled value is authoritative. Only uncommitted edits should
+      // keep their wall-clock fields when the display time zone changes.
+      const sameValue =
+        previous === value ||
+        (previous instanceof Date && value instanceof Date && +previous === +value) ||
+        (Array.isArray(previous) && Array.isArray(value) && shallowEqual(previous, value));
+      const rezone = (date: Date) =>
+        dateUtil.transDateWithZone(dateUtil.transDateWithZone(date, { timeZone }), options, true);
+      setTargetArr([]);
+      if (edit && sameValue && (stateDate !== cachedDateArr || inputArr.some(Boolean))) {
+        setStateDate(
+          stateDate.map((date, i) =>
+            date === cachedDateArr[i] ? dateArr[i] : date && rezone(date),
+          ),
+        );
+        // The end of a range can be picked before its start.
+        setCurrentArr(currentArr.map((date) => date && rezone(date)));
+        setInputArr(inputArr.map((date) => date && rezone(date)));
+        return;
+      }
+      setCurrentArr(getCurrentArr());
+      setInputArr([]);
+      setStateDate(dateArr);
+      if (sameValue) return;
+    } else {
+      setStateDate(dateArr);
+    }
     if (!value) return;
     if (Array.isArray(value) && !value[0] && !value[1]) {
       return;
@@ -286,6 +318,7 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
 
   const finishEdit = () => {
     setEdit(false);
+    if (stateDate === context.cachedDateArr && !inputArr.some(Boolean)) return;
     let formatValue = getFormatValueArr(stateDate);
 
     if (inputArr.length && inputArr.some((i) => i)) {
@@ -423,7 +456,7 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
 
   useEffect(() => {
     handlePropsValueChange(value);
-  }, [value]);
+  }, [value, options.timeZone]);
 
   useEffect(() => {
     setControl(!edit);
@@ -443,6 +476,12 @@ const useDatePickerFormat = <Value extends DatePickerValueType>(
   const func = useLatestObj({
     setMode,
     setDateArr: setStateDate,
+    cancelEdit: () => {
+      setInputArr([]);
+      setTargetArr([]);
+      setStateDate(context.cachedDateArr);
+      setEdit(false);
+    },
     // 编辑模式下只会修改内部状态
     startEdit,
     // 结束编辑会触发onChange
